@@ -17,7 +17,7 @@ import java.awt.event.MouseEvent;
 
 import static bubbling.client.ui.style.Styles.*;
 
-/** Static factory for styled Swing buttons, replacing string client-property flags with explicit variants. */
+// 기본 / 그라데이션 / 플랫 / 플로팅 / 새로고침 / 공감 / 카테고리 탭 버튼 공통 팩토리
 public final class UiButtons {
     private static final Color DISABLED_FILL = color("e8e5ed");
     private static final Color CATEGORY_HOVER_BG = color("eee9ff");
@@ -169,6 +169,7 @@ public final class UiButtons {
     private UiButtons() {
     }
 
+    // 주요 변형별 버튼 생성 팩토리 (기본/그라데이션/플랫/소프트/플로팅/새로고침/공감)
     public static JButton button(String text, boolean primary, Runnable action) {
         return new StyledButton(text, primary ? Style.PRIMARY : Style.SECONDARY, action);
     }
@@ -269,7 +270,7 @@ public final class UiButtons {
         button.setRolloverEnabled(true);
     }
 
-    /** CSS category pills: transparent idle state, rounded fill and no focus/selection outline. */
+    // 상단 / 하위 필터에서 쓰는 알약형 카테고리 탭 버튼 생성 및 선택 상태 반영
     public static JButton categoryTab(String text, Runnable action) {
         StyledButton tab = new StyledButton(text, Style.CATEGORY_TAB, action);
         tab.setUI(new BasicButtonUI());

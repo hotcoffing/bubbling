@@ -11,7 +11,7 @@ import java.awt.*;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 
-/** CSS tokens and native Swing controls; no HTML renderer. */
+// 클라이언트 전역 색상 토큰 및 공통 Swing UI 컴포넌트 / 레이아웃 헬퍼 팩토리
 public final class Styles {
     public static final Color BG = color("faf9fe"), INK = color("29263a"), MUTED = color("aaa5b5"), PURPLE = color("7952de"),
             LINE = color("ebe8f4"), SOFT = color("f2efff"), SUBTLE = color("736b80"), COPY = color("625b70"),
@@ -47,6 +47,7 @@ public final class Styles {
         return g;
     }
 
+    // 라벨 / 패널 / 여백 / 버튼 / 슬라이더 등 공통 UI 컴포넌트 생성 헬퍼 묶음
     public static JLabel label(String text, int size, Color color) {
         JLabel l = new JLabel(text);
         l.setFont(font(size, false));
@@ -277,6 +278,7 @@ public final class Styles {
         return cardPanel;
     }
 
+    // 화면/컴포넌트 표시 여부에 맞춰 타이머 시작 / 정지 등을 연결하는 가시성 라이프사이클 훅
     public static void bindVisibilityLifecycle(JComponent component, Runnable onShow, Runnable onHide) {
         boolean[] wasShowing = {component.isShowing()};
         component.addHierarchyListener(event -> {
@@ -301,6 +303,7 @@ public final class Styles {
         return UiIcons.icon(name);
     }
 
+    // 커스텀 입력 필드, 마스킹 폭 보정 비밀번호 입력창, 스크롤 / 둥근 카드 래퍼 생성
     public static JTextField input(String hint) {
         JTextField f = new JTextField();
         f.putClientProperty("JTextField.placeholderText", hint);

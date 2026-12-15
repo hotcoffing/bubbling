@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
 
-/** Lightweight tab/filter button strip managing button creation and active selection state. */
+// 카테고리 / 필터 탭 버튼 생성 및 단일 선택 상태 동기화를 담당하는 공용 탭 바
 public final class TabStrip<T> {
     private final boolean categoryStyle;
     private final JPanel container;

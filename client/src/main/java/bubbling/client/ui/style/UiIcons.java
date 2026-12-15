@@ -18,7 +18,7 @@ import java.util.List;
 
 import static bubbling.client.ui.style.Styles.*;
 
-/** Vector icons, status dots, brand mark, and application window icons. */
+// Java2D 벡터 아이콘(닫기 / 채팅 / 유저 / 하트 / 게임 등), 상태 점, 로고 및 앱 창 아이콘 캐시 제공
 public final class UiIcons {
     private static final Color HEART_DISABLED = color("c98797");
     private static final Color INACTIVE_BG = color("f1eef5");
@@ -178,6 +178,7 @@ public final class UiIcons {
         g.drawString("Bubbling", x + 41, y + 24);
     }
 
+    // 리소스 로고 이미지를 해상도별(16~256px) 창 아이콘 목록으로 1회 캐싱
     public static synchronized List<Image> appIcons() {
         if (cachedAppIcons != null) {
             return cachedAppIcons;
