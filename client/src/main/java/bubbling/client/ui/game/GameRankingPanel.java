@@ -29,7 +29,7 @@ import java.util.function.Consumer;
 
 import static bubbling.client.ui.style.Styles.*;
 
-/** Displays per-game leaderboards (MAX, SUM, AVERAGE) and the user's current standing. */
+// 미니게임별 최고 / 누적 / 평균 점수 랭킹 및 내 순위 배너를 조회해 표시하는 화면
 public final class GameRankingPanel extends JPanel {
     private static final int REQUEST_LIMIT = 1000;
     private static final int MAX_VISIBLE_ROWS = 50;
@@ -121,11 +121,13 @@ public final class GameRankingPanel extends JPanel {
         return activeRankingType;
     }
 
+    // 선택된 게임과 정렬 기준(MAX/SUM/AVERAGE)으로 서버 랭킹 조회 요청
     public void requestCurrentRanking() {
         showLoadingState();
         session.requestGameRanking(activeRankingType, activeGame, REQUEST_LIMIT);
     }
 
+    // 서버 응답이 현재 활성 탭과 일치할 때 내 순위 배너와 상위 랭킹 행 목록 갱신
     public void applyRanking(GameType gameType, GameRankingResponse response) {
         if (gameType != activeGame || response == null || response.rankingType() != activeRankingType) {
             return;

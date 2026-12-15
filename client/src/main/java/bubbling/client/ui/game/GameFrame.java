@@ -13,7 +13,7 @@ import java.util.Objects;
 
 import static bubbling.client.ui.style.Styles.color;
 
-/** Independent borderless window hosting mini-games outside the main shell. */
+// 미니게임 전용 독립 프레임 (테두리 없는 창 및 상단 드래그 이동 지원)
 public final class GameFrame extends JFrame {
     public GameFrame(GameView content, Window owner) {
         super("Bubbling - 미니 게임");
@@ -27,7 +27,7 @@ public final class GameFrame extends JFrame {
         setContentPane(Objects.requireNonNull(content));
     }
 
-    /** Enables dragging the undecorated GameFrame from a top header bar. */
+    // 테두리 없는 창의 상단 헤더를 드래그해 창을 이동할 수 있도록 마우스 리스너 부착
     public static void installDragHandle(JComponent handle) {
         Objects.requireNonNull(handle);
         MouseAdapter drag = new MouseAdapter() {

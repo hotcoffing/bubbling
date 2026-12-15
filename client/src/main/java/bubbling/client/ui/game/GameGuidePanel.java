@@ -26,7 +26,7 @@ import java.util.function.Consumer;
 
 import static bubbling.client.ui.style.Styles.*;
 
-/** Explains controls, scoring rules, and favorite-item mappings for both mini-games. */
+// 미니게임별 조작법, 점수 규칙, 캐릭터별 좋아하는 아이템 도감을 안내하는 화면
 public final class GameGuidePanel extends JPanel {
     private static final String DINO_CARD = GameType.DINOSAUR_RUN.name();
     private static final String CATCH_CARD = GameType.CATCH_FAVORITE.name();
@@ -61,6 +61,7 @@ public final class GameGuidePanel extends JPanel {
         showGame(GameType.DINOSAUR_RUN);
     }
 
+    // 선택한 게임 탭에 맞춰 공룡 달리기 또는 아이템 잡기 안내 카드로 전환
     public void showGame(GameType gameType) {
         activeGame = gameType == null ? GameType.DINOSAUR_RUN : gameType;
         gameTabs.select(activeGame);

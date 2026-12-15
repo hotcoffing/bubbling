@@ -36,7 +36,7 @@ import java.util.function.Consumer;
 
 import static bubbling.client.ui.style.Styles.*;
 
-/** Timed mouse-click mini-game where players collect their character's favorite item. */
+// 30초 제한 시간 동안 내 캐릭터가 좋아하는 아이템(+10점)만 골라 클릭하는 미니게임 패널
 public final class CatchFavoriteGamePanel extends JPanel {
     private static final int TICK_MS = 16;
     private static final long ROUND_DURATION_MS = 30_000L;
@@ -228,6 +228,7 @@ public final class CatchFavoriteGamePanel extends JPanel {
         }
     }
 
+    // 라운드 경과 비율(0.0~1.0)에 따른 스폰 간격 / 동시 최대 개수 / 유지 시간 난이도 곡선
     public static long spawnIntervalForProgress(double progress) {
         return Math.round(180.0 - 120.0 * clampProgress(progress));
     }
@@ -263,6 +264,7 @@ public final class CatchFavoriteGamePanel extends JPanel {
         board.repaint();
     }
 
+    // 라운드 초기화 후 즉시 첫 아이템을 배치하고 16ms 타이머 루프 시작
     public void startNewRound(CharacterChoice choice) {
         loop.stop();
         setCharacter(choice);
@@ -316,6 +318,7 @@ public final class CatchFavoriteGamePanel extends JPanel {
         }
     }
 
+    // 16ms 게임 루프 : 제한 시간(30초) 만료 확인, 수명 종료 아이템 정리, 진행도 기반 신규 스폰
     private void step() {
         if (!running) {
             loop.stop();
@@ -345,6 +348,7 @@ public final class CatchFavoriteGamePanel extends JPanel {
         board.repaint();
     }
 
+    // 기존 아이템과 겹치지 않는 좌표를 샘플링한 뒤 목표/방해 아이템을 생성
     private boolean spawnNextItem(double progress) {
         int width = Math.max(480, board.getWidth());
         int height = Math.max(260, board.getHeight());
@@ -414,6 +418,7 @@ public final class CatchFavoriteGamePanel extends JPanel {
         return minSq;
     }
 
+    // 클릭 좌표 히트 판정 : 목표 아이템 +10점, 다른 아이템 -5점(0점 하한) 및 플로팅 피드백 생성
     private void handleBoardClick(int x, int y) {
         if (!running || finished) return;
         FavoriteItem target = FavoriteItem.forChoice(selectedCharacter);
@@ -447,6 +452,7 @@ public final class CatchFavoriteGamePanel extends JPanel {
         return item.centerY + Math.sin(age / 190.0) * 4.0;
     }
 
+    // 30초 종료 시 보드 정리, 캐릭터 변경 재허용, 최고 점수 갱신 및 서버 점수 저장
     private void finishRound() {
         loop.stop();
         running = false;
@@ -504,6 +510,7 @@ public final class CatchFavoriteGamePanel extends JPanel {
             g.setColor(ratio <= 0.2 && running ? BADGE_RED : PURPLE);
             g.fillRoundRect(16, 12, (int) Math.round(Math.max(0, width - 32) * ratio), 6, 6, 6);
 
+            // 목표 아이템 남은 시간 원형 게이지 및 임박 아이템 점멸 / 알파 렌더링
             FavoriteItem target = FavoriteItem.forChoice(selectedCharacter);
             Composite prevComp = g.getComposite();
             for (SpawnedItem spawned : items) {

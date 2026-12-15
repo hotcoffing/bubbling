@@ -18,7 +18,7 @@ import java.util.Objects;
 
 import static bubbling.client.ui.style.Styles.*;
 
-/** Coordinates card navigation, active game timers, ranking views, and notifications inside GameFrame. */
+// 미니게임 창 내부 카드 전환(로비 / 게임 방법 / 랭킹 / 공룡 / 아이템 잡기) 및 서버 점수/통계 연동
 public final class GameView extends JPanel {
     private static final String LOBBY = "LOBBY";
     private static final String GUIDE = "GUIDE";
@@ -112,6 +112,7 @@ public final class GameView extends JPanel {
         onCloseWindow.run();
     }
 
+    // 화면 전환 전에 진행 중인 게임 루프를 모두 중지해 중복 타이머 실행 방지
     public void showLobby() {
         stopAllGames();
         activeGame = null;
@@ -151,6 +152,7 @@ public final class GameView extends JPanel {
         rankingPanel.applyRanking(gameType, response);
     }
 
+    // 게임 시작 시 카드 전환 후 최고 점수 동기화 및 새 라운드 시작
     public void startGame(GameType gameType) {
         stopAllGames();
         activeGame = Objects.requireNonNull(gameType);
@@ -177,6 +179,7 @@ public final class GameView extends JPanel {
         }
     }
 
+    // 서버 점수 저장 완료 시 최고 점수 UI 갱신 및 완료 토스트 알림 출력
     public void onResultSaved() {
         lobbyPanel.refreshBestScores();
         if (activeGame == GameType.DINOSAUR_RUN) {

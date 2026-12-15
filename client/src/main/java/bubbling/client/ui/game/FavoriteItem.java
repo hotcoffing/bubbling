@@ -16,7 +16,7 @@ import java.awt.Insets;
 import java.awt.RenderingHints;
 import java.awt.geom.Path2D;
 
-/** Favorite collectible items mapped to each Bubbling character. */
+// 6종 캐릭터별 선호 아이템 정의 및 Java2D 벡터 아이콘 직접 렌더링
 public enum FavoriteItem {
     BEAR(ProfileCharacter.BEAR, "곰", "연어", new Color(255, 238, 232)),
     BUNNY(ProfileCharacter.BUNNY, "토끼", "당근", new Color(255, 241, 224)),

@@ -13,7 +13,7 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
 
-/** Loads Chromium's official 2x offline T-Rex sprite sheet for day and night rendering. */
+// Chromium 2x 공룡 스프라이트 시트를 로드하고 밤 모드 반전 이미지 생성 및 영역별 렌더링 제공
 public final class DinoSprites {
     public static final int LOGICAL_TREX_WIDTH = 44;
     public static final int LOGICAL_TREX_DUCK_WIDTH = 59;
@@ -60,6 +60,7 @@ public final class DinoSprites {
 
     private static final int[] MOON_PHASES = {140, 120, 100, 60, 40, 20, 0};
 
+    // 낮 스프라이트 시트 로드 및 RGB 색상 반전으로 밤 모드 시트 사전 생성
     private static final BufferedImage DAY_SHEET = loadSheet();
     private static final BufferedImage NIGHT_SHEET = DAY_SHEET == null ? null : invertColors(DAY_SHEET);
 
@@ -151,6 +152,7 @@ public final class DinoSprites {
                 dx, dy, LOGICAL_RESTART_W, LOGICAL_RESTART_H);
     }
 
+    // 낮/밤 시트에서 지정 좌표를 잘라 논리 좌표 크기에 맞춰 출력
     private static void drawRegion(Graphics2D g, boolean night,
                                    int sx, int sy, int sw, int sh,
                                    double dx, double dy, double dw, double dh) {

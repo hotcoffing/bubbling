@@ -40,7 +40,7 @@ import java.util.Random;
 
 import static bubbling.client.ui.style.Styles.*;
 
-/** Swing port of Chromium's official T-Rex Runner with sprite sheet animation and night cycle. */
+// Chromium 오프라인 공룡 달리기(BSD 3-Clause)를 Java Swing 60FPS 루프로 이식한 미니게임 패널
 public final class DinoRunGamePanel extends JPanel {
     private static final int STAGE_WIDTH = 600;
     private static final int STAGE_HEIGHT = 150;
@@ -229,7 +229,7 @@ public final class DinoRunGamePanel extends JPanel {
     private int score;
     private int bestScore;
 
-    // T-Rex physics & animation state
+    // 공룡 점프 / 숙이기 물리 및 애니메이션 상태
     private TrexState trexState = TrexState.RUNNING;
     private double trexY = TREX_GROUND_Y;
     private double jumpVelocity;
@@ -241,13 +241,13 @@ public final class DinoRunGamePanel extends JPanel {
     private int trexFrame;
     private double trexAnimTimer;
 
-    // Achievement blink state
+    // 100점 단위 점수 반짝임(업적) 상태
     private boolean achievementFlashing;
     private int lastMilestone;
     private int flashIterations;
     private double flashTimerMs;
 
-    // Horizon & Night mode state
+    // 지평선 스크롤 및 700점 주기 밤/낮 모드 상태
     private final double[] horizonX = {0.0, STAGE_WIDTH};
     private final boolean[] horizonBumpy = {false, true};
     private boolean nightActive;
@@ -320,6 +320,7 @@ public final class DinoRunGamePanel extends JPanel {
         }
     }
 
+    // 모든 게임 상태 / 장애물 / 밤/낮 주기를 초기화하고 새 라운드 시작
     public void startNewRound() {
         loop.stop();
         obstacles.clear();
@@ -386,6 +387,7 @@ public final class DinoRunGamePanel extends JPanel {
         return running;
     }
 
+    // Space/↑(점프 / 가변 높이) 및 ↓(공중 급강하 / 지상 숙이기) 키 바인딩 등록
     private void installKeyBindings() {
         InputMap inputMap = getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
         ActionMap actionMap = getActionMap();
@@ -462,6 +464,7 @@ public final class DinoRunGamePanel extends JPanel {
         }
     }
 
+    // 60FPS 메인 게임 루프 : 물리 / 배경 / 장애물 갱신, 충돌 판정, 가속 및 점수 / 밤모드 업데이트
     private void step() {
         if (!running || gameOver) {
             loop.stop();
@@ -480,6 +483,7 @@ public final class DinoRunGamePanel extends JPanel {
         updateHorizon(deltaTime);
         updateClouds(deltaTime);
 
+        // 시작 직후 2초 유예 시간 이후부터 장애물 생성 / 충돌 판정 활성화
         boolean hasObstacles = runningTimeMs > CLEAR_TIME_MS;
         if (hasObstacles) {
             updateObstacles(deltaTime);
@@ -501,6 +505,7 @@ public final class DinoRunGamePanel extends JPanel {
         canvas.repaint();
     }
 
+    // 중력 / 빠른 하강 / 최소/최대 점프 높이를 반영한 공룡 점프 물리 계산
     private void updateJump(double deltaTime) {
         double framesElapsed = deltaTime / trexState.msPerFrame;
         if (speedDrop) {
@@ -601,6 +606,7 @@ public final class DinoRunGamePanel extends JPanel {
         }
     }
 
+    // 연속 동일 장애물 중복을 제한하면서 속도에 맞춰 선인장 / 익룡 생성
     private void addNewObstacle() {
         ObstacleType[] types = ObstacleType.values();
         ObstacleType chosen = null;
@@ -643,6 +649,7 @@ public final class DinoRunGamePanel extends JPanel {
         return false;
     }
 
+    // 1차 외곽 박스 교차 확인 후 세부 다중 히트박스(머리/몸통/꼬리) 정밀 충돌 판정
     private boolean detectCollision(Obstacle obstacle) {
         int trexX = TREX_START_X + 1;
         int trexYInt = (int) Math.round(trexY) + 1;
@@ -708,6 +715,7 @@ public final class DinoRunGamePanel extends JPanel {
         }
     }
 
+    // 700점마다 밤 모드로 전환해 달 / 별을 페이드인/아웃 시키고 일정 시간 후 낮으로 복귀
     private void updateNightMode(double deltaTime) {
         if (!nightActive) {
             int milestone = score / INVERT_DISTANCE;
@@ -754,6 +762,7 @@ public final class DinoRunGamePanel extends JPanel {
         }
     }
 
+    // 충돌 종료 시 루프 정지, 최고 점수 로컬 반영 및 서버에 최종 점수 전송
     private void finishRound() {
         loop.stop();
         running = false;
@@ -783,6 +792,7 @@ public final class DinoRunGamePanel extends JPanel {
             setFocusable(true);
         }
 
+        // 논리 해상도(600x150)를 패널 크기에 맞춰 비율 유지 스케일링 렌더링
         @Override
         protected void paintComponent(Graphics source) {
             super.paintComponent(source);

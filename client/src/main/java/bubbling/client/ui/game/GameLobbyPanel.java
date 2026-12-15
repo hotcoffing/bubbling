@@ -33,7 +33,7 @@ import java.util.function.Consumer;
 
 import static bubbling.client.ui.style.Styles.*;
 
-/** Game selection screen with entry points to play, check guide, or inspect rankings. */
+// 미니게임 선택 로비 (공룡 달리기 / 좋아하는 아이템 잡기 선택, 캐릭터 미리보기, 방법 / 랭킹 / 시작 진입)
 public final class GameLobbyPanel extends JPanel {
     private static final Color CARD_HOVER = color("fcfaff");
 
@@ -121,6 +121,7 @@ public final class GameLobbyPanel extends JPanel {
         refreshBestScores();
     }
 
+    // 서버에서 갱신된 게임별 내 최고 점수 라벨 동기화
     public void refreshBestScores() {
         dinoBestLabel.setText(bestScoreText(session.bestScore(GameType.DINOSAUR_RUN)));
         catchBestLabel.setText(bestScoreText(session.bestScore(GameType.CATCH_FAVORITE)));
