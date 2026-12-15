@@ -32,7 +32,7 @@ import java.util.Set;
 import java.util.function.IntSupplier;
 import static bubbling.client.ui.style.Styles.*;
 
-/** Root owns screen transitions. Screens never depend on transport objects. */
+// 클라이언트 루트 화면 컨테이너 (로그인 / 홈 / 채팅 / 마이페이지 전환 및 알림/BGM/미니게임 창 총괄)
 public final class ApplicationView extends JPanel {
     private static final int HEADER_PADDING_Y = 6;
     private static final int HEADER_HEIGHT = 62 + 2 * HEADER_PADDING_Y;
@@ -52,6 +52,7 @@ public final class ApplicationView extends JPanel {
     private GameFrame gameFrame;
     private GameView gameView;
     private Window observedMainWindow;
+    // 방별 미확인 참여자 입장 / 수락 / 메시지 알림 및 요청 배지 카운트 상태
     private final Set<String> seenMemberEvents = new HashSet<>();
     private final Map<String, String> unopenedRoomNotices = new HashMap<>();
     private final Map<String, Integer> unreadNoticesByRoom = new HashMap<>();
@@ -264,6 +265,7 @@ public final class ApplicationView extends JPanel {
         return control;
     }
 
+    // 페이지 전환 처리 (인증/전체 채팅 카드와 공통 상단 / 사이드바 셸 내부 화면 분기)
     public void showPage(String page) {
         if (!SwingUtilities.isEventDispatchThread()) {
             throw new IllegalStateException("Use EDT");
@@ -307,6 +309,7 @@ public final class ApplicationView extends JPanel {
         return currentPage;
     }
 
+    // 방 입장 요청 : 이미 참여 / 종료된 대화면 바로 채팅 화면을 열고, 미참여 방이면 서버 입장 요청
     public void enterRoom(RoomView room) {
         if (!SwingUtilities.isEventDispatchThread()) {
             throw new IllegalStateException("Use EDT");
@@ -389,6 +392,7 @@ public final class ApplicationView extends JPanel {
         recordChatNotice(participant.chatMemberId(), room, "새 참여자 입장", "새 참여자가 들어왔어요", detail);
     }
 
+    // 채팅방 외부에 있을 때 발생한 수락 / 입장 / 메시지 이벤트를 배지와 토스트 알림으로 누적
     private void recordChatNotice(String eventId, UiSession.Room room, String rowNotice,
             String title, String detail) {
         if (eventId != null && !seenMemberEvents.add(eventId)) return;
@@ -455,6 +459,7 @@ public final class ApplicationView extends JPanel {
         return gameFrame != null && gameFrame.isDisplayable() && gameFrame.isVisible();
     }
 
+    // 사이드바 게임 버튼 클릭 시 미니게임 창 열기/닫기/최소화 복원 토글
     public void toggleGameWindow() {
         if (!SwingUtilities.isEventDispatchThread()) {
             throw new IllegalStateException("Use EDT");
@@ -470,6 +475,7 @@ public final class ApplicationView extends JPanel {
         openGameWindow();
     }
 
+    // 미니게임 창 생성 또는 재활성화 및 메인 창 종료 시 자원 정리 훅 연결
     public void openGameWindow() {
         if (!SwingUtilities.isEventDispatchThread()) {
             throw new IllegalStateException("Use EDT");
@@ -593,6 +599,7 @@ public final class ApplicationView extends JPanel {
         caption.setText("현재 접속 " + count + "명");
     }
 
+    // 채팅방 화면 진입 시 배지 초기화 후 방 배경음악 컨트롤러 시작
     public void openLiveChat(UiSession.Room room) {
         data.session().visit(room);
         chat.showRoom(room.view);
@@ -608,6 +615,7 @@ public final class ApplicationView extends JPanel {
         bgm.onChatMusicChanged(room);
     }
 
+    // 채팅방 퇴장 / 종료 / 삭제 시 배경음악 중지 후 홈으로 복귀
     public void returnFromChat(String bubbleId) {
         bgm.onRoomClosedOrLeft(bubbleId);
         if (currentPage.equals(CHAT) && chat.isShowingRoom(bubbleId)) showPage(HOME);
@@ -619,6 +627,7 @@ public final class ApplicationView extends JPanel {
         }
     }
 
+    // 현재 활성 화면만 선택적으로 실시간 상태 재렌더링
     public void refreshLiveState() {
         if (currentPage.equals(HOME)) home.refresh();
         if (currentPage.equals(CONVERSATIONS)) conversations.refresh();
@@ -628,6 +637,7 @@ public final class ApplicationView extends JPanel {
         }
     }
 
+    // 로그아웃 / 연결 끊김 시 게임 창 / BGM / 알림 배지 / 세션 상태를 일괄 초기화하고 로그인 화면으로 복귀
     public void resetLiveState() {
         closeGameWindow();
         bgm.stopAll();

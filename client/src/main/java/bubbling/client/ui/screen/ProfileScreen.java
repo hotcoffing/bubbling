@@ -46,7 +46,7 @@ import java.util.function.Consumer;
 
 import static bubbling.client.ui.style.Styles.*;
 
-/** User profile screen showing account details, bubble/chat activity, and mini-game history. */
+// 마이페이지 화면 (계정 정보 변경, 내 비눗방울 / 참여 방 이력, 미니게임 통계 / 기록 표시)
 public final class ProfileScreen extends JPanel {
     private static final int MAX_CONTENT_WIDTH = 980;
     private static final Color ART_BG = color("eee7fb");
@@ -281,6 +281,7 @@ public final class ProfileScreen extends JPanel {
         refresh();
     }
 
+    // 게임 탭 전환 시 통계가 아직 없으면 서버에 내 게임 기록 요청
     private void selectGameType(GameType gameType) {
         if (gameType == null) return;
         activeGameType = gameType;
@@ -290,6 +291,7 @@ public final class ProfileScreen extends JPanel {
         refresh();
     }
 
+    // 내가 만든 비눗방울 또는 참여한 다른 사용자의 방 목록으로 활동 이력 본문 재구성
     private void rebuildActivityBody() {
         activityBody.removeAll();
         if (activeActivityTab == ActivityTab.MY_BUBBLES) {
@@ -365,6 +367,7 @@ public final class ProfileScreen extends JPanel {
         return row;
     }
 
+    // 선택된 게임의 최고 / 누적 / 평균 점수 및 최근 기록 내림차순 표시
     private void rebuildGameBody() {
         gameHistoryBody.removeAll();
         MyGameHistoryResponse stats = session.myGameStatistics(activeGameType);

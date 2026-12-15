@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Objects;
 import static bubbling.client.ui.style.Styles.*;
 
+// 실시간 채팅방 화면 (캐릭터 이동 / 말풍선 / 입력 중 표시 / 채팅 로그 / 배경음악 위젯 통합)
 public final class ChatScreen extends JPanel {
     private static final int SPEECH_REFRESH_MS = 200;
     private static final int ACTIVITY_REFRESH_MS = 1000;
@@ -44,6 +45,7 @@ public final class ChatScreen extends JPanel {
     private final JButton send, end, leave, edit, reaction;
     private JButton historyToggle;
     private JScrollPane log;
+    // 말풍선 / 입력 중 애니메이션(200ms), 활동 인디케이터(1초), 입력 중 자동 해제(3초) 타이머
     private final javax.swing.Timer timer;
     private final javax.swing.Timer activityTimer;
     private final javax.swing.Timer typingIdleTimer;
@@ -144,6 +146,7 @@ public final class ChatScreen extends JPanel {
         scene.add(bgmOverlay);
         scene.add(speech);
         scene.add(privacyNotice);
+        // 채팅방 배경 좌클릭 시 로컬 캐릭터 이동 및 스케일 좌표를 서버로 전송
         scene.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent event) {
@@ -264,6 +267,7 @@ public final class ChatScreen extends JPanel {
         input.setOpaque(false);
         input.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 8));
         input.setToolTipText("공백 포함 최대 " + MessageText.MAX_LENGTH + "자 · " + MessageText.COLUMNS + "자씩 자동 줄바꿈");
+        // 채팅 입력 글자 수 제한 필터 (한글 조합 중 텍스트는 허용하고 확정 시 검증)
         ((AbstractDocument) input.getDocument()).setDocumentFilter(new DocumentFilter() {
             @Override
             public void insertString(FilterBypass bypass, int offset, String value, AttributeSet attributes) throws BadLocationException {
@@ -333,6 +337,7 @@ public final class ChatScreen extends JPanel {
         if (next == null) {
             throw new IllegalArgumentException("Unknown room");
         }
+        // 채팅방 진입 시 이전 방 입력 중 상태와 내 캐릭터 위치를 정리한 뒤 화면 갱신
         if (current != next) {
             stopLocalTyping(true);
             scene.resetOwnPosition();
@@ -378,6 +383,7 @@ public final class ChatScreen extends JPanel {
         return current != null && current.bubbleId.equals(bubbleId);
     }
 
+    // 다른 참여자 이동 브로드캐스트 수신 시 캐릭터 위치와 말풍선 레이아웃 동기화
     public void updateCharacterPosition(ChatPositionDto position) {
         if (position == null || current == null || current.conversation == null
                 || !current.conversation.chatRoomId().equals(position.chatRoomId()) || current.ended) {
@@ -400,6 +406,7 @@ public final class ChatScreen extends JPanel {
         refresh();
     }
 
+    // 입력 시작 시 서버에 입력 중 상태 전송, 공백이거나 3초간 멈추면 자동 해제
     private void onInputChanged() {
         if (current == null || current.ended || !current.joined) {
             stopLocalTyping(false);
@@ -435,6 +442,7 @@ public final class ChatScreen extends JPanel {
         }
     }
 
+    // 메시지 길이 / 줄 수 검증 후 입력 중 상태를 먼저 끄고 서버에 채팅 전송
     private void send() {
         if (current == null || current.ended || !current.joined || input.getText().isBlank()) {
             return;
@@ -510,6 +518,7 @@ public final class ChatScreen extends JPanel {
         }
     }
 
+    // 우측 채팅 로그 패널 갱신 (새 메시지 추가 시에는 이어붙이고 이력 리비전이 바뀌면 재구성)
     private void renderHistory() {
         int count = current == null ? 0 : current.messages.size();
         int revision = current == null ? 0 : current.historyRevision;
@@ -576,6 +585,7 @@ public final class ChatScreen extends JPanel {
         return author;
     }
 
+    // 참여자별 최근 말풍선과 입력 중 애니메이션 버블을 생성 / 갱신
     private void renderSpeech() {
         List<ChatParticipantDto> participants = List.of();
         List<List<UiSession.Message>> messages = List.of();
@@ -642,6 +652,7 @@ public final class ChatScreen extends JPanel {
         speech.repaint();
     }
 
+    // 캐릭터 머리 위/아래 말풍선 위치 계산 및 최근 이동한 캐릭터가 맨 앞에 오도록 Z-order 동기화
     private void layoutSpeech(int width, int height) {
         speech.setBounds(0, 0, width, height);
         for (int i = 0; i < speechStacks.size(); i++) {

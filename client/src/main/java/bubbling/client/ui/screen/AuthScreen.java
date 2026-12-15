@@ -7,6 +7,7 @@ import java.awt.*;
 import java.util.Arrays;
 import static bubbling.client.ui.style.Styles.*;
 
+// 로그인 / 회원가입 겸용 인증 화면 (비밀번호 확인 검증 및 민감 char[] 메모리 즉시 소거)
 public final class AuthScreen extends JPanel {
     private static final Color GRADIENT_START = color("7650e3"), GRADIENT_END = color("9c78f1"),
             OVAL_SOFT = new Color(255, 255, 255, 20), SUBTITLE_INK = new Color(255, 255, 255, 180),
@@ -64,6 +65,7 @@ public final class AuthScreen extends JPanel {
         card.add(form);
     }
 
+    // 입력 검증 후 인증 콜백 호출 및 비밀번호 char 배열 즉시 초기화
     private void submit(Submit action, JPasswordField password, JPasswordField confirmation, JTextField nickname) {
         char[] entered = password.getPassword();
         char[] repeated = confirmation == null ? null : confirmation.getPassword();

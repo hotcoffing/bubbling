@@ -11,6 +11,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import static bubbling.client.ui.style.Styles.*;
 
+// 참여 중인 대화 / 종료된 대화 목록 화면 (전체/진행 중/종료됨 필터, 미읽음 배지, 방 이동 / 삭제)
 public final class ConversationListScreen extends JPanel {
     private static final int MIN_ROW_HEIGHT = 128;
     private static final int ROW_EXTRA_HEIGHT = 6;
@@ -100,6 +101,7 @@ public final class ConversationListScreen extends JPanel {
         refresh();
     }
 
+    // 필터 기준에 맞는 참여 방 목록 정렬(내 방 우선) 및 미확인 알림 배지 반영
     public void refresh() {
         expirySignature = expiryKey();
         rows.removeAll();

@@ -32,7 +32,7 @@ import java.util.Objects;
 
 import static bubbling.client.ui.style.Styles.*;
 
-/** Floating top-left room BGM player widget inside RoomScene. */
+// 채팅방 좌측 상단 플로팅 배경음악 위젯 (곡 제목 / 음소거 / 볼륨 조절 및 방장 관리 진입)
 public final class BgmOverlayPanel extends JPanel {
     public static final int OVERLAY_WIDTH = 276;
 
@@ -63,7 +63,7 @@ public final class BgmOverlayPanel extends JPanel {
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         setBorder(BorderFactory.createEmptyBorder(10, 12, 11, 12));
 
-        // Consume clicks inside the floating card so they do not move the user's character in RoomScene.
+        // 위젯 내부 클릭 / 드래그가 뒤쪽 RoomScene 캐릭터 이동 이벤트로 전파되지 않도록 차단
         MouseAdapter blocker = new MouseAdapter() {};
         addMouseListener(blocker);
         addMouseMotionListener(blocker);
@@ -131,6 +131,7 @@ public final class BgmOverlayPanel extends JPanel {
         refresh();
     }
 
+    // RoomBgmController 스냅샷 기준으로 곡 제목 / 대기열 배지 / 볼륨 / 방장 버튼 동기화
     public void refresh() {
         RoomBgmController.RoomBgmSnapshot snapshot = bgm.snapshot(currentRoom);
         boolean wasOwnerVisible = ownerActions.isVisible();

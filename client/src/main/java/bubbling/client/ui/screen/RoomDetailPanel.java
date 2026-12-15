@@ -11,7 +11,7 @@ import java.time.Instant;
 import java.util.List;
 import static bubbling.client.ui.style.Styles.*;
 
-/** Presentation only; HomeScreen owns room actions and selection. */
+// 홈 화면 우측에서 선택된 비눗방울의 남은 시간 / 공감 수 / 방 정보 / 액션 슬롯을 표시하는 뷰 패널
 final class RoomDetailPanel extends JPanel {
     private static final int ORB_SIZE = 180;
     private static final int ORB_PADDING = 16;
@@ -73,6 +73,7 @@ final class RoomDetailPanel extends JPanel {
         orb.showRoom(view);
     }
 
+    // 만료 시각까지 남은 분 / 초 텍스트 계산 및 갱신
     void updateRemaining(Instant expiresAt, Instant now) {
         remaining.setVisible(expiresAt != null);
         if (expiresAt == null) return;

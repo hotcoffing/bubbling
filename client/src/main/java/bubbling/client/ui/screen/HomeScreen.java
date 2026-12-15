@@ -10,6 +10,7 @@ import java.awt.*;
 import java.util.function.Consumer;
 import static bubbling.client.ui.style.Styles.*;
 
+// 홈 화면 (움직이는 비눗방울 스테이지, 카테고리 필터, 우측 방 상세 패널 및 요청 관리 연동)
 public final class HomeScreen extends JPanel {
     private static final double MOTION_SPEED_MULTIPLIER = 10.0;
     private static final int DETAIL_WIDTH = 408;
@@ -27,6 +28,7 @@ public final class HomeScreen extends JPanel {
     private String category = "전체";
     private UiSession.Room selected;
     private boolean automatic;
+    // 방 목록 주기 갱신 타이머(500ms) 및 비눗방울 부유 애니메이션 타이머(30ms)
     private final javax.swing.Timer timer;
     private String signature = "";
     private DetailState detailState;
@@ -100,6 +102,7 @@ public final class HomeScreen extends JPanel {
         refresh();
     }
 
+    // 방 목록 상태 시그니처를 비교해 변경 시에만 비눗방울 버튼을 추가/제거하고 기존 버튼 / 이동 상태 유지
     public void refresh() {
         var rooms = session.rooms();
         String key = category + rooms.stream()
@@ -162,6 +165,7 @@ public final class HomeScreen extends JPanel {
         }
     }
 
+    // 선택된 방의 참여 상태 / 요청 상태(대기/거절) / 방장 권한에 따라 상세 패널 버튼 구성
     private void renderDetail() {
         if (selected == null) {
             return;
