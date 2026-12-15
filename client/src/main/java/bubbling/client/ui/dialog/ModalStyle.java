@@ -10,7 +10,7 @@ import java.awt.geom.RoundRectangle2D;
 
 import static bubbling.client.ui.style.Styles.*;
 
-/** Temporary owner scrim; restores the previous glass pane and keyboard focus. */
+// 모달 다이얼로그 공통 스타일 / 둥근 테두리 / ESC 닫기 / 배경 딤(glassPane) 및 포커스 복원 처리
 final class ModalStyle {
     private static final Color THUMB_HOVER = color("a990dc"), THUMB_IDLE = color("d8cbed"),
             SCRIM_COLOR = new Color(25, 20, 45, 75), TRANSPARENT = new Color(0, 0, 0, 0),
@@ -112,6 +112,7 @@ final class ModalStyle {
         return actions;
     }
 
+    // 다이얼로그 공통 뼈대(헤더 / 본문 / 하단 버튼) 조립 및 딤 레이어 설치
     static void mount(JDialog dialog, String heading, String description, int gap,
                       JComponent center, JComponent footer, int width, int height, boolean fitToScreen) {
         prepare(dialog);
@@ -198,6 +199,7 @@ final class ModalStyle {
         return pane;
     }
 
+    // 둥근 모달 형상, ESC 닫기, 열기/닫기 시 부모 창의 반투명 딤 및 포커스 복원 설정
     static void install(JDialog dialog) {
         dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
         if (dialog.isUndecorated() && dialog.getGraphicsConfiguration().getDevice()

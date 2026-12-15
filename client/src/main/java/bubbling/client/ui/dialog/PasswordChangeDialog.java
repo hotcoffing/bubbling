@@ -8,6 +8,7 @@ import java.util.Arrays;
 
 import static bubbling.client.ui.style.Styles.*;
 
+// 계정 비밀번호 변경 모달 (비밀번호 정책 검증 및 입력 char[] 메모리 즉시 소거)
 public final class PasswordChangeDialog extends JDialog {
     private static final String PASSWORD_FORMAT =
             "(?=.*[A-Za-z])(?=.*[0-9])(?=.*[!@#$%^&*])[A-Za-z0-9!@#$%^&*]{8,64}";
@@ -39,6 +40,7 @@ public final class PasswordChangeDialog extends JDialog {
                 18, ModalStyle.scrollContent(form), actions, 480, 420, false);
     }
 
+    // 현재/새 비밀번호 규칙 및 일치 여부 검증 후 서버 요청, 종료 시 문자 배열 0으로 초기화
     private void submit(UiSession session, JPasswordField currentField,
             JPasswordField newField, JPasswordField confirmField) {
         char[] currentChars = currentField.getPassword();

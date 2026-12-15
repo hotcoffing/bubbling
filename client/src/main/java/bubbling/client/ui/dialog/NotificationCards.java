@@ -8,7 +8,7 @@ import java.util.Map;
 
 import static bubbling.client.ui.style.Styles.*;
 
-/** Displays notices in arrival order above the current window's content. */
+// 현재 활성 창 상단 팝업 레이어에 안내 / 오류 토스트 카드를 순서대로 띄우고 자동 소멸
 public final class NotificationCards {
     private static final String QUEUE_PROPERTY = NotificationCards.class.getName();
     private static final int EDGE = 16;
@@ -45,6 +45,7 @@ public final class NotificationCards {
         enqueue(owner, new Notice("요청을 처리하지 못했어요", message, true));
     }
 
+    // 모달 다이얼로그가 열려 있으면 해당 다이얼로그 루트 위에 알림을 붙여 가려지지 않게 처리
     private static void enqueue(Component owner, Notice notice) {
         JRootPane root = SwingUtilities.getRootPane(owner);
         Window target = ModalStyle.resolveOwner(owner);
@@ -104,6 +105,7 @@ public final class NotificationCards {
         placeCards();
     }
 
+    // 창 크기에 맞춰 우측 상단부터 카드를 세로 배치하고 화면 밖 카드는 대기 상태로 타이머 중지
     private void placeCards() {
         Window window = SwingUtilities.getWindowAncestor(layer);
         Rectangle bounds = new Rectangle(0, 0, layer.getWidth(), layer.getHeight());

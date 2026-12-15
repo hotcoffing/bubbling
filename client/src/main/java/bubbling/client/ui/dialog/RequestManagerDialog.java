@@ -6,6 +6,7 @@ import javax.swing.*;
 import java.awt.*;
 import static bubbling.client.ui.style.Styles.*;
 
+// 방장이 비공개방에 도착한 참여 요청 목록을 확인하고 승인 / 거절 처리하는 모달
 public final class RequestManagerDialog extends JDialog {
     private static final int REFRESH_INTERVAL_MS = 500;
     private static final Color EMPTY_BG = color("f8f5fe"), PENDING_INK = color("7052b6"),
@@ -33,6 +34,7 @@ public final class RequestManagerDialog extends JDialog {
         });
     }
 
+    // 500ms 주기로 대기 요청 목록 변화를 비교해 변경 시에만 카드 목록 재렌더링
     private void refresh() {
         var incoming = session.requests().stream()
                 .filter(q -> q.incoming && q.status != ChatRequestStatus.ACCEPTED)
@@ -103,6 +105,7 @@ public final class RequestManagerDialog extends JDialog {
         return row;
     }
 
+    // 승인 또는 거절 결정 전송 후 부모 화면과 요청 목록 즉시 갱신
     private void decide(UiSession.Request request, boolean accept) {
         UiErrors.perform(this, () -> {
             session.decide(request, accept);

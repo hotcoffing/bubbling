@@ -24,7 +24,7 @@ import java.util.List;
 
 import static bubbling.client.ui.style.Styles.*;
 
-/** Modal dialog for room owners to set a room BGM link or manage the auto-advance queue. */
+// 방장 전용 채팅방 배경음악 설정 및 자동 재생 대기열 관리 모달
 public final class BgmManageDialog extends JDialog {
     private static final int DIALOG_WIDTH = 500;
     private static final int DIALOG_HEIGHT = 600;
@@ -127,6 +127,7 @@ public final class BgmManageDialog extends JDialog {
         refreshView();
     }
 
+    // 입력 URL 검증 후 현재 재생 곡을 즉시 교체하고 서버로 전파
     private void changeImmediately() {
         try {
             String normalized = UiSession.normalizeMusicUrl(urlField.getText());
@@ -140,6 +141,7 @@ public final class BgmManageDialog extends JDialog {
         }
     }
 
+    // 대기열 추가 : 재생 중인 곡이 없으면 바로 시작, 재생 중이면 대기열 끝에 예약
     private void enqueueUrl() {
         try {
             String raw = urlField.getText();
@@ -164,6 +166,7 @@ public final class BgmManageDialog extends JDialog {
         statusLabel.setText(text == null || text.isBlank() ? " " : text);
     }
 
+    // RoomBgmController 상태에 맞춰 현재 곡 정보와 예약 대기열 목록 UI 동기화
     private void refreshView() {
         RoomBgmController.RoomBgmSnapshot snapshot = bgm.snapshot(room);
         currentTrackLabel.setText(snapshot.displayTitle());

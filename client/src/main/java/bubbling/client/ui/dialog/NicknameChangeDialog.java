@@ -9,7 +9,7 @@ import java.util.function.Consumer;
 
 import static bubbling.client.ui.style.Styles.*;
 
-/** Modal dialog for updating the user's account nickname. */
+// 계정 닉네임 변경 모달 (닉네임 형식 및 기존 닉네임 중복 입력 검증)
 public final class NicknameChangeDialog extends JDialog {
     public NicknameChangeDialog(Window owner, String currentNickname, boolean editable, Consumer<String> save) {
         super(owner, "닉네임 변경", ModalityType.APPLICATION_MODAL);
@@ -40,6 +40,7 @@ public final class NicknameChangeDialog extends JDialog {
         }
     }
 
+    // 닉네임 길이 / 정규식 / 기존 값 변경 여부 검증 후 저장 콜백 호출
     private void submit(JTextField nicknameField, String existing, Consumer<String> save) {
         UiErrors.perform(this, () -> {
             String next = nicknameField.getText().strip();

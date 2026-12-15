@@ -8,6 +8,7 @@ import java.util.Arrays;
 import java.util.List;
 import static bubbling.client.ui.style.Styles.*;
 
+// 비눗방울 생성 및 수정 모달 (제목 / 카테고리 / 대화 방식 / 만료 시간 / 정원 / 공개 여부 검증 후 요청)
 public final class RoomEditor extends JDialog {
     private static final int MAX_TITLE_LENGTH = 50;
     private static final int DIALOG_WIDTH = 760;
@@ -61,6 +62,7 @@ public final class RoomEditor extends JDialog {
                 initial != null && initial.privateRoom(), 55, 8);
         append(form, ModalStyle.formField("공개 여부", privacy), 0);
 
+        // 저장 시 제목 길이 / 만료 시간 / 현재 인원 이상 정원 여부를 검증한 뒤 생성 또는 수정 요청
         var initialRoom = initial == null ? null : session.find(initial);
         JButton save = ModalStyle.action(initial == null ? "비눗방울 띄우기" : "수정 완료", true,
                 () -> UiErrors.perform(this, () -> {

@@ -8,6 +8,7 @@ import java.awt.*;
 import java.util.function.IntConsumer;
 import static bubbling.client.ui.style.Styles.*;
 
+// 마이페이지에서 6종 프로필 캐릭터를 미리 보고 변경 저장하는 모달
 public final class CharacterPickerDialog extends JDialog {
     private static final Color PREVIEW_TOP = color("faf7ff"), PREVIEW_BOTTOM = color("e8e0f8"),
             CARD_HOVER = color("f7f2ff"), CARD_BORDER_ACTIVE = color("9779e7");
