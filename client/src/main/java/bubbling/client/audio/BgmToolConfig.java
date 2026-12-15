@@ -15,7 +15,7 @@ import java.util.Optional;
 import java.util.Properties;
 import java.util.Set;
 
-/** Resolves yt-dlp and ffmpeg executables from explicit overrides, bundled tools/, or OS PATH. */
+// 실행 경로 번들 폴더, 설정 파일, 환경변수, OS PATH 순으로 yt-dlp / ffmpeg 실행 파일 탐색
 public final class BgmToolConfig {
     public static final String PROP_YTDLP = "bubbling.ytdlp.path";
     public static final String PROP_FFMPEG = "bubbling.ffmpeg.path";
@@ -69,6 +69,7 @@ public final class BgmToolConfig {
         return resolveExecutable(ffmpegOverride, PROP_FFMPEG, ENV_FFMPEG, PROPS_FFMPEG, "ffmpeg");
     }
 
+    // 미설치 도구 안내 문구 생성 (번들 폴더 또는 설치 명령 안내)
     public String missingToolGuidance(boolean needsYtDlp, boolean needsFfmpeg) {
         List<String> missing = new ArrayList<>();
         if (needsYtDlp) missing.add("yt-dlp");
@@ -87,6 +88,7 @@ public final class BgmToolConfig {
                 + "실행 경로의 " + bundleFolder + " 폴더 또는 OS PATH에 설치한 뒤 다시 시도해 주세요.";
     }
 
+    // 직접 오디오 파일 URL 여부를 확장자로 판별해 yt-dlp 단계 생략 가능 여부 결정
     public static boolean isDirectAudioUrl(String url) {
         String path = extractPath(url);
         if (path == null) return false;
@@ -104,6 +106,7 @@ public final class BgmToolConfig {
         return path != null && path.toLowerCase(Locale.ROOT).endsWith(".wav");
     }
 
+    // 우선순위 탐색 : 명시 경로 -> JVM 프로퍼티 -> 환경변수 -> client.properties -> 번들 tools/ -> OS PATH
     private Optional<Path> resolveExecutable(Path explicitOverride, String systemProperty, String envVar,
                                              String clientPropertyKey, String baseName) {
         Optional<Path> direct = checkExplicitPath(explicitOverride);
@@ -200,6 +203,7 @@ public final class BgmToolConfig {
         return cut >= 0 ? trimmed.substring(0, cut) : trimmed;
     }
 
+    // 현재 실행 위치 및 JAR 경로 기준으로 tools/<os> 번들 후보 디렉터리 구성
     private static List<Path> defaultBundledDirs() {
         String osFolder = osSubfolderName();
         Set<Path> bases = new LinkedHashSet<>();

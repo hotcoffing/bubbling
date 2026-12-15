@@ -18,8 +18,9 @@ import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
-/** Streams external audio links via yt-dlp -> ffmpeg PCM -> Java SourceDataLine. */
+// 외부 링크를 yt-dlp -> ffmpeg PCM 파이프로 실시간 변환해 자바 SourceDataLine으로 재생
 public final class ProcessBgmPlayer implements BgmPlayer {
+    // 자바 표준 오디오 장치가 바로 재생할 수 있는 규격 (44.1kHz, 16비트, 2채널 스테레오)
     static final AudioFormat PCM_FORMAT = new AudioFormat(
             AudioFormat.Encoding.PCM_SIGNED, 44100f, 16, 2, 4, 44100f, false);
     private static final int FRAME_SIZE = 4;
@@ -41,6 +42,7 @@ public final class ProcessBgmPlayer implements BgmPlayer {
     }
 
     private final BgmToolConfig toolConfig;
+    // 곡 전환 / 정지 시 세대 번호를 올려 이전 백그라운드 스트림을 즉시 무효화
     private final AtomicLong generation = new AtomicLong();
     private final Object resourceLock = new Object();
 
@@ -64,6 +66,7 @@ public final class ProcessBgmPlayer implements BgmPlayer {
         this.listener = listener;
     }
 
+    // 새 URL 재생 요청 : 기존 재생 자원 종료 후 제목 조회 스레드와 오디오 파이프 스레드를 병렬 시작
     @Override
     public void play(String url) {
         if (closed) return;
@@ -134,7 +137,7 @@ public final class ProcessBgmPlayer implements BgmPlayer {
         removeShutdownHook();
     }
 
-    /** Scales 16-bit signed little-endian PCM samples in-place with a smooth perceptual curve. */
+    // 16비트 PCM 샘플에 제곱 곡선 볼륨과 음소거 상태를 실시간 적용
     static void applyGain(byte[] pcm, int length, int volumePercent, boolean muted) {
         if (pcm == null || length <= 0) return;
         int limit = Math.min(length, pcm.length) & ~1;
@@ -156,6 +159,7 @@ public final class ProcessBgmPlayer implements BgmPlayer {
         }
     }
 
+    // URL 유형에 따라 직접 오디오(ffmpeg/WAV) 또는 yt-dlp -> ffmpeg 파이프라인 실행
     private void runPlayback(PlaybackContext ctx) {
         Process ytDlp = null;
         Process ffmpeg = null;
@@ -164,6 +168,7 @@ public final class ProcessBgmPlayer implements BgmPlayer {
         try {
             if (!isActive(ctx.gen)) return;
 
+            // 1단계 : 직접 음원 링크는 yt-dlp 없이 바로 ffmpeg 또는 자바 WAV 디코더로 재생
             Optional<Path> ffmpegPath = toolConfig.resolveFfmpeg();
             if (BgmToolConfig.isDirectAudioUrl(ctx.url)) {
                 if (ffmpegPath.isEmpty()) {
@@ -190,6 +195,7 @@ public final class ProcessBgmPlayer implements BgmPlayer {
                 return;
             }
 
+            // 2단계 : 유튜브 등 외부 링크는 yt-dlp 표준 출력을 ffmpeg 표준 입력으로 실시간 파이핑
             ensureShutdownHook();
             ytDlp = startYtDlp(ytDlpPath.get(), ctx.url);
             ffmpeg = startFfmpegPipe(ffmpegPath.get());
@@ -237,6 +243,7 @@ public final class ProcessBgmPlayer implements BgmPlayer {
         }
     }
 
+    // PCM 스트림을 4바이트 프레임 경계에 맞춰 정렬(carry)하고 볼륨을 적용해 스피커로 출력
     private long streamPcmToSpeaker(PlaybackContext ctx, InputStream pcmStream)
             throws IOException, LineUnavailableException {
         DataLine.Info info = new DataLine.Info(SourceDataLine.class, PCM_FORMAT);
@@ -265,6 +272,7 @@ public final class ProcessBgmPlayer implements BgmPlayer {
             if (read < 0) break;
             if (read == 0) continue;
 
+            // 이전 읽기에서 남은 자투리 바이트(carry)를 앞에 붙여 프레임 경계 깨짐(잡음) 방지
             System.arraycopy(carry, 0, outBuf, 0, carryLen);
             System.arraycopy(readBuf, 0, outBuf, carryLen, read);
             int available = carryLen + read;
@@ -349,6 +357,7 @@ public final class ProcessBgmPlayer implements BgmPlayer {
         }
     }
 
+    // 열려 있는 오디오 출력 라인과 하위 프로세스(ffmpeg/yt-dlp)를 즉시 정리
     private void terminateActiveResources() {
         SourceDataLine line;
         Process ytDlp;
@@ -388,6 +397,7 @@ public final class ProcessBgmPlayer implements BgmPlayer {
         destroyProcess(ytDlp);
     }
 
+    // JVM 비정상/강제 종료 시에도 백그라운드 외부 프로세스가 남지 않도록 셧다운 훅 등록
     private void ensureShutdownHook() {
         synchronized (resourceLock) {
             if (shutdownHook != null || closed) return;

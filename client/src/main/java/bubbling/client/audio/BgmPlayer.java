@@ -1,6 +1,6 @@
 package bubbling.client.audio;
 
-/** Abstraction for chat room background music playback and local volume controls. */
+// 채팅방 배경음악 재생 및 로컬 볼륨/음소거 제어를 위한 플레이어 인터페이스
 public interface BgmPlayer {
     enum PlaybackState {
         IDLE,
@@ -37,6 +37,7 @@ public interface BgmPlayer {
 
     void setListener(Listener listener);
 
+    // 테스트나 오디오 비활성 환경에서 동작하는 더미(No-Op) 플레이어
     static BgmPlayer noOp() {
         return new BgmPlayer() {
             private int volume = 50;

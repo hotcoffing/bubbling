@@ -8,7 +8,7 @@ import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 
-/** Coordinates room BGM playback, live updates, local volume controls, and owner auto-advance queue. */
+// 채팅방 입장 / 퇴장 / 음악 변경에 맞춰 BGM 재생을 동기화하고 방장 예약 대기열 자동 재생 처리
 public final class RoomBgmController {
     public record RoomBgmSnapshot(
             String bubbleId,
@@ -66,6 +66,7 @@ public final class RoomBgmController {
         this.noticeSink = noticeSink;
     }
 
+    // 채팅방 진입 시 현재 방의 음악 URL/리비전을 확인해 재생 시작 또는 유지
     public void enterRoom(UiSession.Room room) {
         if (room == null || room.ended || !room.joined) {
             if (activeBubbleId != null) {
@@ -87,6 +88,7 @@ public final class RoomBgmController {
         applyTargetUrl(room);
     }
 
+    // 서버에서 음악 변경 브로드캐스트 수신 시 현재 재생 중인 방이면 즉시 트랙 전환
     public void onChatMusicChanged(UiSession.Room room) {
         if (room == null || !room.bubbleId.equals(activeBubbleId)) {
             notifyListeners();
@@ -99,6 +101,7 @@ public final class RoomBgmController {
         applyTargetUrl(room);
     }
 
+    // 방 퇴장 / 종료 시 현재 방의 배경음악 재생 중지
     public void onRoomClosedOrLeft(String bubbleId) {
         if (bubbleId != null && bubbleId.equals(activeBubbleId)) {
             stopAll();
@@ -171,6 +174,7 @@ public final class RoomBgmController {
         notifyListeners();
     }
 
+    // UI 위젯 / 관리 창이 사용할 현재 방 BGM 상태 스냅샷 생성
     public RoomBgmSnapshot snapshot(UiSession.Room room) {
         String bubbleId = room == null ? null : room.bubbleId;
         String chatRoomId = room != null && room.conversation != null ? room.conversation.chatRoomId() : null;
@@ -238,6 +242,7 @@ public final class RoomBgmController {
         notifyListeners();
     }
 
+    // 트랙 정상 종료 시 방장이면 대기열에서 다음 예약 음악을 꺼내 서버에 자동 요청
     private void handleTrackEnded(String endedUrl) {
         if (activeBubbleId == null || activeUrl == null || !activeUrl.equals(endedUrl)) {
             return;

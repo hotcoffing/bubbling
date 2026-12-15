@@ -16,7 +16,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 
-/** Derives immediate fallback track labels and resolves readable titles asynchronously. */
+// 외부 음악 URL에서 즉시 표시할 임시 라벨을 만들고 실제 곡 제목을 비동기 조회
 public final class BgmTitleResolver {
     private static final int MAX_LABEL_LENGTH = 36;
     private static final HttpClient HTTP = HttpClient.newBuilder()
@@ -30,6 +30,7 @@ public final class BgmTitleResolver {
     private BgmTitleResolver() {
     }
 
+    // 제목 조회 전 화면에 먼저 띄울 임시 제목 생성 (유튜브 ID / 파일명 / 도메인 추출)
     public static String fallbackLabel(String url) {
         if (url == null || url.isBlank()) {
             return "재생 중인 음악 없음";
@@ -92,6 +93,7 @@ public final class BgmTitleResolver {
         return Optional.empty();
     }
 
+    // 유튜브 oEmbed API 우선 조회 후, 일반 외부 링크는 yt-dlp --print title로 제목 추출
     public static Optional<String> resolveTitle(String url, BgmToolConfig toolConfig) {
         if (url == null || url.isBlank()) return Optional.empty();
         String trimmed = url.strip();
