@@ -9,7 +9,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 
-/** Shared date/time, score, and room status formatting helpers. */
+// 날짜 / 시간, 평균 점수, 방 / 비눗방울 상태 문구 공통 포맷터
 public final class UiFormats {
     public static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("yyyy.MM.dd HH:mm");
     public static final DateTimeFormatter SHORT_DATE_TIME = DateTimeFormatter.ofPattern("MM/dd HH:mm");

@@ -3,7 +3,7 @@ package bubbling.client.ui.model;
 import bubbling.common.enums.BubbleMethod;
 import java.util.Arrays;
 
-/** Client labels for existing common methods; does not alter wire values. */
+// 대화 방식(BubbleMethod)과 화면 표시용 한글 제목 / 설명 매핑
 public enum ConversationMode {
     TOGETHER(BubbleMethod.TOGETHER, "함께 이야기해요", "편하게 의견을 주고받아요"),
     LISTEN(BubbleMethod.LISTEN, "들어만 주세요", "판단 없이 마음을 들어줘요"),

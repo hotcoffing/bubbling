@@ -2,7 +2,7 @@ package bubbling.client.ui.model;
 
 import bubbling.common.enums.BubbleCategory;
 
-/** Display snapshot only; this is not a network DTO. */
+// 홈 비눗방울 및 화면 카드 렌더링용 방 표시 스냅샷
 public record RoomView(String title, String category, String mode, int people, int capacity, boolean privateRoom,
         boolean expired, boolean owner, int tint, double x, double y, int size) {
     public boolean full() {

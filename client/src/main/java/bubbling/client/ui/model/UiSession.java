@@ -21,11 +21,12 @@ import java.time.*;
 import java.util.*;
 import java.util.function.BiConsumer;
 
-/** Presentation state populated by server responses and events. */
+// 서버 응답 / 브로드캐스트를 화면에서 바로 쓰는 클라이언트 상태 모델로 보관 / 갱신
 public final class UiSession {
     private static final Duration SPEECH_LIFETIME = Duration.ofSeconds(7);
     private static final int MAX_SPEECH_BUBBLES = 3;
     private static final Duration ACTIVITY_WINDOW = Duration.ofSeconds(60);
+    // 비눗방울과 연결된 채팅방 / 메시지 / 말풍선 / 입력 중 / 방장 음악 대기열 상태
     public static final class Room {
         public final String id;
         public final String bubbleId;
@@ -132,6 +133,7 @@ public final class UiSession {
         liveRequests = new SessionRequests(Objects.requireNonNull(transport));
     }
 
+    // 초기 방 목록 스냅샷 반영 (목록에서 빠진 기존 방은 removed 처리)
     public void applyInitialState(InitialStateDto snapshot) {
         Set<String> visible = new HashSet<>();
         for (BubbleDto bubble : snapshot.bubbles()) {
@@ -141,6 +143,7 @@ public final class UiSession {
         rooms.values().stream().filter(room -> !visible.contains(room.bubbleId)).forEach(room -> room.removed = true);
     }
 
+    // 방 단건 상태 및 공감(reactionCount) 반영 (반영된 내 방 이력도 함께 동기화)
     public Room applyBubble(BubbleDto bubble) {
         String bubbleId = bubble.bubbleId();
         int hash = bubbleId.hashCode();
@@ -165,6 +168,7 @@ public final class UiSession {
         return room;
     }
 
+    // 채팅방 입장/갱신 정보 반영 (음악 URL 리비전 및 참여자/종료 상태 갱신)
     public Room applyChatRoom(ChatRoomDto chat) {
         if (chat.isOwner()) ownedBubbles.add(chat.bubble().bubbleId());
         var room = applyBubble(chat.bubble());
@@ -197,6 +201,7 @@ public final class UiSession {
         return room;
     }
 
+    // 내 참여 채팅방 목록 전체 동기화 (목록에서 제외된 방은 미참여 상태로 정리)
     public void applyChatRooms(ChatRoomDto[] conversations) {
         rooms.values().forEach(room -> room.listed = false);
         for (ChatRoomDto conversation : conversations) applyChatRoom(conversation);
@@ -231,6 +236,7 @@ public final class UiSession {
         room.ownerMusicQueue.clear();
     }
 
+    // 비눗방울 만료 / 삭제 이벤트 반영 및 관련 대기 요청/내 목록 정리
     public void markBubbleRemoved(BubbleRemovedEvent event) {
         if (event.status() == BubbleStatus.EXPIRED) {
             for (Request request : requests) {
@@ -301,6 +307,7 @@ public final class UiSession {
         return added;
     }
 
+    // 오프라인 중 누적된 비공개방 참여 요청 목록 병합 및 새 대기 요청 수 반환
     public int applyRequestList(ChatRequestDto[] list) {
         if (list == null) return 0;
         int addedIncomingPending = 0;
@@ -332,6 +339,7 @@ public final class UiSession {
         return addedIncomingPending;
     }
 
+    // 서버 과거 채팅 이력과 실시간 수신 메시지를 순서대로 병합
     public void applyHistory(String roomId, ChatMessageDto[] history) {
         Room room = chatRoom(roomId);
         if (room == null) return;
@@ -345,6 +353,7 @@ public final class UiSession {
         rebuildHistory(room);
     }
 
+    // 실시간 메시지 수신 시 중복 제거 후 말풍선/입력 중 상태 갱신
     public Room applyMessage(ChatMessageDto message) {
         Room room = chatRoom(message.chatRoomId());
         if (room == null || room.received.putIfAbsent(message.chatMessageId(), message) != null) return null;
@@ -410,6 +419,7 @@ public final class UiSession {
         return UiFormats.parseInstant(raw, clock.getZone());
     }
 
+    // 로그아웃 / 연결 해제 시 모든 방 / 요청 / 게임 점수 / 계정 상태 초기화
     public void resetLiveState() {
         rooms.clear();
         ownedBubbles.clear();
@@ -485,6 +495,7 @@ public final class UiSession {
         }
     }
 
+    // 거절된 비공개방은 재요청을 차단하고 대기 중인 중복 요청 방지
     public void request(Room r) {
         if (hidden(r)) {
             throw new IllegalStateException("지금은 참여 요청을 보낼 수 없어요.");
@@ -573,6 +584,7 @@ public final class UiSession {
         liveRequests.sendTyping(r.conversation.chatRoomId(), r.conversation.myMemberId(), typing);
     }
 
+    // 배경음악 외부 링크 형식(http/https) 검증 및 정규화
     public static String normalizeMusicUrl(String raw) {
         if (raw == null || raw.isBlank()) {
             return null;
@@ -609,6 +621,7 @@ public final class UiSession {
         liveRequests.setChatMusic(room.conversation.chatRoomId(), null);
     }
 
+    // 방장 전용 음악 대기열 추가 : 재생 중인 곡이 없으면 즉시 재생하고 있으면 대기열에 적재
     public void enqueueMusic(Room room, String rawUrl) {
         requireOwnerMusicControl(room);
         String normalized = normalizeMusicUrl(rawUrl);
@@ -663,6 +676,7 @@ public final class UiSession {
         return r != null && !r.ended && memberId != null && r.typingMembers.contains(memberId);
     }
 
+    // 캐릭터 위 말풍선용으로 최근 7초 이내 메시지 최대 3개 반환
     public List<Message> speech(Room r, String memberId) {
         if (r == null || memberId == null) return List.of();
         Deque<Message> recent = r.recentSpeechByMember.get(memberId);
