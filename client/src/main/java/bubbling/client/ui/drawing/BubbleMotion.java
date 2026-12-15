@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import bubbling.client.ui.model.UiSession;
 
-/** EDT-only motion: near-field steering, small integration steps and contact constraints. */
+// 홈 비눗방울 부유 물리 엔진 (근거리 완충 회피, 서브스텝 이동, 벽 / 방울 충돌 보정)
 public final class BubbleMotion {
     private static final double GAP = BubbleGeometry.GAP, SOFT_RANGE = 28, MAX_STEP = 2;
     private static final int CONTACT_PASSES = 16;
@@ -88,6 +88,7 @@ public final class BubbleMotion {
         }
     }
 
+    // 프레임당 이동 거리를 MAX_STEP 단위로 분할해 근접 회피 조향 및 겹침 해소 수행
     public static void advance(JPanel field, double multiplier) {
         if (field.getWidth() <= 0 || field.getHeight() <= 0) {
             return;

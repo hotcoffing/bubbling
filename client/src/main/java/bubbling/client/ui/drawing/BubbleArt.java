@@ -7,7 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import static bubbling.client.ui.style.Styles.*;
 
-/** Translucent CSS gradient, inset rim and diffuse shadow translated to Java2D. */
+// 카테고리별 반투명 비눗방울 렌더링 (LRU 이미지 캐시로 이동 중 반복 그리기 최적화)
 public final class BubbleArt {
     private static final int SIDE_PAD = 16;
     private static final int TOP_PAD = 16;
@@ -44,6 +44,7 @@ public final class BubbleArt {
         }
     };
 
+    // 크기 / 색상 / 선택 여부 / 배율 조합별 LRU 캐시 (부유 애니메이션 버벅임 방지)
     private record SpriteKey(int size, int tintIndex, boolean selected, int scaleKey) {}
 
     private static final Map<SpriteKey, BufferedImage> CACHE = new LinkedHashMap<>(96, 0.75f, true) {
@@ -65,6 +66,7 @@ public final class BubbleArt {
         return new Color(c.getRed(), c.getGreen(), c.getBlue(), alpha);
     }
 
+    // 캐시에 비눗방울 이미지가 있으면 재사용하고 없을 때만 새로 그려 등록
     public static void paint(Graphics2D g, int x, int y, int s, int tint, boolean selected) {
         if (s <= 0) {
             return;

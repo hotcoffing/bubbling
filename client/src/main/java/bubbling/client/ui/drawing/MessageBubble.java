@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Map;
 import static bubbling.client.ui.style.Styles.*;
 
-/** Native image slices, centered text and local expansion; stored message text is untouched. */
+// 채팅 말풍선 컴포넌트 (상 / 중 / 하 3단 이미지 슬라이스, 원문 접기/더보기, 내부 스크롤 지원)
 public final class MessageBubble extends JPanel {
     public static final int MAX_WIDTH = 232;
     private static final int MIN_WIDTH = 96;
@@ -60,6 +60,7 @@ public final class MessageBubble extends JPanel {
         content.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         content.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER);
         content.setWheelScrollingEnabled(false);
+        // 접힌 상태거나 내부 스크롤 여유가 없으면 휠 이벤트를 바깥 채팅 로그 스크롤로 전달
         content.addMouseWheelListener(event -> {
             JViewport viewport = content.getViewport();
             int bottom = Math.max(0, text.getPreferredSize().height - viewport.getExtentSize().height);
@@ -108,6 +109,7 @@ public final class MessageBubble extends JPanel {
         updateSize();
     }
 
+    // 말풍선 PNG 리소스를 투과 여백 기준으로 상 / 중 / 하 슬라이스 잘라 캐싱
     static BufferedImage slice(String name) {
         if (IMAGES.containsKey(name)) {
             return IMAGES.get(name);
@@ -179,6 +181,7 @@ public final class MessageBubble extends JPanel {
         }
     }
 
+    // 펼침/접힘 상태와 가용 높이(availableHeight)에 맞춰 말풍선 폭 / 높이 / 꼬리 비율 계산
     private void updateSize() {
         List<String> lines = expanded ? fullLines : collapsedLines;
         FontMetrics metrics = getFontMetrics(getFont());

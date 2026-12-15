@@ -6,7 +6,7 @@ import javax.swing.*;
 import java.awt.*;
 import static bubbling.client.ui.style.Styles.*;
 
-/** Overlays never consume a strip of the bubble field. All dimensions are logical pixels. */
+// 홈 비눗방울 필드 위에 제목 / 참여 요청 관리 / 고민 띄우기 플로팅 버튼을 겹쳐 배치하는 스테이지
 public final class BubbleStage extends JPanel {
     private static final int WRITE_BASE_WIDTH = 176;
     private static final int WRITE_BASE_HEIGHT = 56;

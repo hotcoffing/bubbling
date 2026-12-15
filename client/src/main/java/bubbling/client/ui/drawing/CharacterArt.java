@@ -13,12 +13,13 @@ import java.util.function.IntSupplier;
 
 import static bubbling.client.ui.style.Styles.graphics;
 
-/** Classpath images cached once; presentation order is independent of wire values. */
+// 클래스패스 캐릭터 이미지를 1회 캐싱해 배율별 아바타 패널 / 아이콘으로 출력
 public final class CharacterArt {
     public static final int BASE_WIDTH = 72;
     public static final int BASE_HEIGHT = 95;
     private static final Color FALLBACK_OVAL = new Color(230, 222, 247);
     private static final EnumMap<CharacterChoice, BufferedImage> IMAGES = new EnumMap<>(CharacterChoice.class);
+    // 정적 초기화 시 모든 프로필 캐릭터 이미지를 메모리에 사전 로드
     static {
         for (var value : CharacterChoice.values()) {
             try (var input = CharacterArt.class.getResourceAsStream(value.image())) {

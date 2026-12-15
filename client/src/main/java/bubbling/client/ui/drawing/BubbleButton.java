@@ -8,7 +8,7 @@ import java.awt.*;
 import java.util.List;
 import static bubbling.client.ui.style.Styles.*;
 
-/** Bubble content uses the same centered stack and percentage anchors as prototype. */
+// 홈 화면의 개별 비눗방울 버튼 (원형 히트 판정, 카테고리 / 제목 / 인원수 / 내 방 / 비밀방 렌더링)
 public final class BubbleButton extends JButton {
     private static final Font TITLE_FONT = UiFonts.bodyAtSize(14.3f, 600);
     private static final Font LABEL_FONT = UiFonts.bodyAtSize(10.4f, 400);
@@ -65,6 +65,7 @@ public final class BubbleButton extends JButton {
         return room == null ? super.getToolTipText() : room.view.title();
     }
 
+    // 사각형 경계 대신 실제 비눗방울 원 영역 내부만 클릭 / 호버 판정
     @Override
     public boolean contains(int x, int y) {
         int s = room.bubbleDiameter();

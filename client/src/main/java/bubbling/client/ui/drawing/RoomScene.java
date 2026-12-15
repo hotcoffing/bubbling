@@ -11,7 +11,7 @@ import java.util.List;
 import bubbling.common.dto.chat.ChatParticipantDto;
 import static bubbling.client.ui.style.Styles.*;
 
-/** Native Java2D translation of world-sky/world-floor and CSS furniture. */
+// 채팅방 배경 및 참여자 캐릭터 / 닉네임 / 좌표 / 출력 순서(Z-order) 렌더링 캔버스
 public final class RoomScene extends JComponent {
     public static final int MAX_VISIBLE_PARTICIPANTS = 4;
     public static final int POSITION_SCALE = 1000;
@@ -51,6 +51,7 @@ public final class RoomScene extends JComponent {
         repaint();
     }
 
+    // 최근 이동한 캐릭터가 다른 캐릭터와 겹칠 때 맨 앞에 그려지도록 drawOrder 맨 뒤로 이동
     public void bringToFront(String memberId) {
         if (memberId == null) return;
         if (drawOrder.remove(memberId)) {
@@ -58,6 +59,7 @@ public final class RoomScene extends JComponent {
         }
     }
 
+    // 화면 클릭 좌표를 해상도 독립적인 0~1000 정규화 좌표로 변환해 서버 전송용으로 계산
     public Point toScaledPosition(Point target) {
         if (getWidth() <= 0 || getHeight() <= 0) return new Point();
         int x = (int) Math.round(Math.clamp((double) target.x / getWidth(), 0.0, 1.0) * POSITION_SCALE);
@@ -65,6 +67,7 @@ public final class RoomScene extends JComponent {
         return new Point(x, y);
     }
 
+    // 내 캐릭터와 다른 참여자 이동 좌표 반영 후 해당 캐릭터를 최상단 레이어로 올림
     public void moveOwnCharacter(Point target) {
         if (getWidth() <= 0 || getHeight() <= 0) return;
         ownPosition = new Point2D.Double((double) target.x / getWidth(), (double) target.y / getHeight());
@@ -110,6 +113,7 @@ public final class RoomScene extends JComponent {
         return java.util.Collections.unmodifiableList(order);
     }
 
+    // 이동 좌표가 있으면 해당 위치 기준으로, 없으면 인원수별 기본 배치 좌표 계산
     public Point participantHead(int participant) {
         int w = getWidth(), h = getHeight(), floor = (int) (h * .36), roomHeight = h - floor;
         String memberId = participant < participants.size() ? participants.get(participant).chatMemberId() : null;

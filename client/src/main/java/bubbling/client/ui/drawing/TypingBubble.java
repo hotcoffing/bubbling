@@ -5,7 +5,7 @@ import java.awt.*;
 import java.awt.image.BufferedImage;
 import static bubbling.client.ui.style.Styles.*;
 
-/** Compact speech bubble showing an animated ○ ○ ○ typing indicator above a character. */
+// 상대방 채팅 입력 중 상태를 캐릭터 위에 표시하는 점(○ ○ ○) 애니메이션 말풍선
 public final class TypingBubble extends JPanel {
     private static final int WIDTH = 96;
     private static final int CONTENT_HEIGHT = 18;
@@ -48,6 +48,7 @@ public final class TypingBubble extends JPanel {
         getAccessibleContext().setAccessibleName("입력 중");
     }
 
+    // 200ms 주기로 호출되어 세 개의 점 강조 프레임 순환
     public void tick() {
         frame = (frame + 1) % (DOT_COUNT * 2);
         repaint();
