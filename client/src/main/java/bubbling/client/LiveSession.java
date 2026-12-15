@@ -52,7 +52,7 @@ import java.util.function.Consumer;
 
 import static bubbling.common.protocol.MessageType.*;
 
-/** Owns the live application protocol. All state transitions run on the EDT. */
+// 클라이언트 프로토콜 상태 및 송수신 흐름 총괄 (모든 상태 전이는 Swing EDT에서 실행)
 public final class LiveSession {
     private static final String LOGIN_ID_FORMAT = "[A-Za-z][A-Za-z0-9]{7,31}";
     private static final String PASSWORD_FORMAT = "(?=.*[A-Za-z])(?=.*[0-9])(?=.*[!@#$%^&*])[A-Za-z0-9!@#$%^&*]{8,64}";
@@ -63,11 +63,13 @@ public final class LiveSession {
     private final Consumer<MessageEnvelope> transport;
     private final Runnable closeTransport;
     private final JsonCodec codec = new JsonCodec();
+    // 비동기 서버 응답과 내 요청을 requestId로 대조하기 위한 추적 맵
     private final Map<String, String> historyRequests = new HashMap<>();
     private final Map<String, String> leaveRequests = new HashMap<>();
     private final Map<String, GameType> rankingRequests = new HashMap<>();
     private final Map<String, String> musicRequests = new HashMap<>();
     private final Map<String, String> joinOrRequestBubbles = new HashMap<>();
+    // 인증 타임아웃 및 주기적 생존 신호(PING/PONG) 감시 타이머
     private final Timer authenticationTimeout;
     private final Timer pingTimer;
     private final Timer pongTimeout;
@@ -104,6 +106,7 @@ public final class LiveSession {
         this.state = state;
     }
 
+    // 도메인별 서버 수신 메시지 핸들러를 디스패처에 일괄 등록
     public void registerHandlers(ClientMessageDispatcher dispatcher) {
         registerAuthHandlers(dispatcher);
         registerSystemAndUserHandlers(dispatcher);
@@ -122,6 +125,7 @@ public final class LiveSession {
             signedIn(dispatcher.decode(message, RegisterResponse.class).user());
         });
         onAuthenticated(dispatcher, PASSWORD_CHANGED, message -> view.passwordChanged());
+        // 로그아웃 성공 시 인증 / 추적 맵 / 화면 상태를 비우고 로그인 화면으로 복귀
         on(dispatcher, LOGOUT_RESULT, message -> {
             if (logoutId == null || !logoutId.equals(message.requestId())) return;
             logoutId = null;
@@ -135,6 +139,7 @@ public final class LiveSession {
             view.resetLiveState();
             finishAuthentication("");
         });
+        // 서버 오류 수신 시 인증 중 실패와 일반 요청 실패를 구분해 처리
         on(dispatcher, ERROR, message -> {
             ExceptionResponse response = dispatcher.decodeError(message);
             String detail = response.message() == null ? "서버에서 요청을 처리하지 못했습니다." : response.message();
@@ -238,6 +243,7 @@ public final class LiveSession {
             state.updateMemberCount(count.bubbleId(), count.currentMemberCnt());
             view.refreshLiveState();
         });
+        // 방장 권한으로 새 비공개방 참여 요청을 받았을 때만 알림 트리거
         for (MessageType type : new MessageType[] {CHAT_REQUESTED, CHAT_ACCEPTED, CHAT_REJECTED}) {
             onAuthenticated(dispatcher, type, message -> {
                 if (type == CHAT_REQUESTED && message.requestId() != null) {
@@ -265,6 +271,7 @@ public final class LiveSession {
             state.applyHistory(roomId, dispatcher.decode(message, ChatMessageDto[].class));
             view.refreshLiveState();
         });
+        // 채팅 메시지는 서버 푸시(requestId == null)일 때만 미읽음/알림 처리
         onAuthenticated(dispatcher, CHAT_MESSAGE, message -> {
             var room = state.applyMessage(dispatcher.decode(message, ChatMessageDto.class));
             if (room != null && message.requestId() == null) {
@@ -308,6 +315,7 @@ public final class LiveSession {
         });
     }
 
+    // 로그인된 사용자(user != null)만 처리하도록 보장하는 핸들러 래퍼
     private void onAuthenticated(ClientMessageDispatcher dispatcher, MessageType type,
             ClientMessageDispatcher.Command handler) {
         on(dispatcher, type, message -> {
@@ -321,6 +329,7 @@ public final class LiveSession {
         onAuthenticated(dispatcher, type, message -> handler.accept(dispatcher.decode(message, payloadType)));
     }
 
+    // 수신 스레드에서 온 모든 메시지를 Swing EDT로 넘기고 예외 및 실패 요청을 공통 정리
     private void on(ClientMessageDispatcher dispatcher, MessageType type, ClientMessageDispatcher.Command handler) {
         dispatcher.register(type, message -> SwingUtilities.invokeLater(() -> {
             if (closed || !connected && type != ONLINE_STATUS) return;
@@ -336,6 +345,7 @@ public final class LiveSession {
         }));
     }
 
+    // TCP 연결 직후 하트비트(PING) 타이머를 시작하고 인증 UI 활성화
     public void connected() {
         if (closed) return;
         connected = true;
@@ -345,6 +355,7 @@ public final class LiveSession {
         view.authentication(true, "");
     }
 
+    // 연결 끊김 시 하트비트 / 계정 / 요청 추적 상태를 모두 초기화하고 안내 출력
     public void disconnected(String detail) {
         if (closed || disconnected) return;
         disconnected = true;
@@ -362,6 +373,7 @@ public final class LiveSession {
         finishAuthentication(detail);
     }
 
+    // 입력 형식 검증 후 로그인 또는 회원가입 요청 전송 및 타임아웃 감시 시작
     public boolean authenticate(boolean signup, String loginId, String password, String nickname) {
         if (!connected || authId != null || user != null) return false;
         if (loginId.isBlank() || password.isEmpty()) {
@@ -404,6 +416,7 @@ public final class LiveSession {
         view.authentication(connected, status);
     }
 
+    // 인증 성공 후 사용자 상태 저장, 화면 전환, 초기 목록/요청 동기화 시작
     private void signedIn(UserDto account) {
         user = Objects.requireNonNull(account);
         finishAuthentication("");
@@ -461,6 +474,7 @@ public final class LiveSession {
         }
     }
 
+    // 현재 사용자 상태에서 모든 요청을 보내며 응답 대조가 필요한 경우 requestId 추적 등록
     public void send(MessageType type, Object payload) {
         if (!connected || user == null) return;
         String id = UUID.randomUUID().toString();
@@ -485,6 +499,7 @@ public final class LiveSession {
         transmit(type, id, payload);
     }
 
+    // 동일 방의 중복 히스토리 요청을 막고 requestId로 응답 대조 등록
     public void requestHistory(String roomId) {
         if (!connected || user == null || historyRequests.containsValue(roomId)) return;
         String id = UUID.randomUUID().toString();
@@ -507,6 +522,7 @@ public final class LiveSession {
         }
     }
 
+    // 일정 주기로 서버 생존 여부 확인(PING) 후 PONG 응답 타임아웃 감시 시작
     void sendPing() {
         if (closed || !connected || pingId != null) return;
         String id = UUID.randomUUID().toString();
@@ -517,6 +533,7 @@ public final class LiveSession {
         }
     }
 
+    // PONG 응답 시간 초과 시 소켓을 닫고 비정상 연결 끊김 처리
     void onPongTimeout() {
         if (closed || !connected || pingId == null) return;
         closeTransport.run();
@@ -537,6 +554,7 @@ public final class LiveSession {
         pongTimeout.stop();
     }
 
+    // 실패한 요청의 추적 상태를 회수하고, 거절된 비공개방 재요청 불가(CHAT_REQUEST_005) 정책을 화면에 반영
     private void clearFailedRequest(MessageEnvelope message, String errorCode) {
         if (logoutId != null && logoutId.equals(message.requestId())) logoutId = null;
         if (opening != null && opening.equals(message.requestId())) opening = null;
@@ -572,6 +590,7 @@ public final class LiveSession {
         send(MY_CHAT_ROOM_LIST_REQUEST, null);
     }
 
+    // 내가 직접 연 방이면 채팅 화면 진입 및 히스토리 요청, 승인으로 열린 방이면 알림 처리
     private void openRoom(String requestId, ChatRoomDto chat) {
         UiSession.Room room = state.applyChatRoom(chat);
         boolean requested = opening != null && opening.equals(requestId);
