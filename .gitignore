@@ -43,3 +43,5 @@ bin/
 
 .env
 seed.properties
+
+/tools/
