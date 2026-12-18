@@ -2,7 +2,7 @@ package bubbling.client.ui.model;
 
 import bubbling.common.enums.ProfileCharacter;
 
-/** Local picker order and labels; never used as protocol ordinals. */
+// 프로필 캐릭터 선택 UI용 로컬 순서 및 한글 라벨 매핑
 public enum CharacterChoice {
     BUNNY(ProfileCharacter.BUNNY, "토끼"),
     CAT(ProfileCharacter.CAT, "고양이"),

@@ -12,16 +12,10 @@ public class GameResultStore extends BaseStore<GameResult> {
         super(GameResult::getId);
     }
 
-    public List<GameResult> findByUser(User user) {
+    public List<GameResult> findByUserAndGameType(User user, GameType gameType) {
         return findAll()
                 .stream()
                 .filter(gr -> gr.getUser().equals(user))
-                .toList();
-    }
-
-    public List<GameResult> findByGameType(GameType gameType) {
-        return findAll()
-                .stream()
                 .filter(gr -> gr.getType() == gameType)
                 .toList();
     }

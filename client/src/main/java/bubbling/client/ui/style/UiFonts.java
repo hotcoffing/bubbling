@@ -3,6 +3,7 @@ package bubbling.client.ui.style;
 import java.awt.Font;
 import java.io.*;
 
+// 번들 Noto Sans KR / Nunito 폰트 로드 및 1.2배 UI 스케일 적용 폰트 팩토리
 public final class UiFonts {
     private static final float UI_SCALE = 1.2f;
     private static final Font REGULAR = load("/fonts/Noto_Sans_KR/static/NotoSansKR-Regular.ttf", false);
@@ -33,6 +34,7 @@ public final class UiFonts {
         return bodyAtSize(size * UI_SCALE, weight);
     }
 
+    // 굵기별 실제 폰트 파일을 선택해 UI 스케일이 반영된 파생 폰트 반환
     public static Font bodyAtSize(float size, int weight) {
         Font face = weight >= 700 ? BOLD : weight >= 600 ? SEMIBOLD : weight >= 500 ? MEDIUM : REGULAR;
         // The file supplies the actual outlines for this weight; only the point size changes.

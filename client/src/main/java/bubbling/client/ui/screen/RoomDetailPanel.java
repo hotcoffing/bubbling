@@ -11,15 +11,15 @@ import java.time.Instant;
 import java.util.List;
 import static bubbling.client.ui.style.Styles.*;
 
-/** Presentation only; HomeScreen owns room actions and selection. */
+// 홈 화면 우측에서 선택된 비눗방울의 남은 시간 / 공감 수 / 방 정보 / 액션 슬롯을 표시하는 뷰 패널
 final class RoomDetailPanel extends JPanel {
     private static final int ORB_SIZE = 180;
     private static final int ORB_PADDING = 16;
     private static final Color CATEGORY_BG = color("f1edff"), CATEGORY_INK = color("7052cb"),
             PRIVACY_BG = color("edf8f7"), PRIVACY_INK = color("418e7e"), VALUE_INK = color("585165"),
             ROW_SEPARATOR = color("f0edf5");
-    private final JLabel category = badge("", CATEGORY_BG, CATEGORY_INK);
-    private final JLabel privacy = badge("", PRIVACY_BG, PRIVACY_INK);
+    private final JLabel category = pillBadge("", CATEGORY_BG, CATEGORY_INK, 10, false, 24, new Insets(5, 10, 5, 10));
+    private final JLabel privacy = pillBadge("", PRIVACY_BG, PRIVACY_INK, 10, false, 24, new Insets(5, 10, 5, 10));
     private final JLabel mode = valueLabel();
     private final JLabel remaining = valueLabel();
     private final JLabel people = valueLabel();
@@ -73,6 +73,7 @@ final class RoomDetailPanel extends JPanel {
         orb.showRoom(view);
     }
 
+    // 만료 시각까지 남은 분 / 초 텍스트 계산 및 갱신
     void updateRemaining(Instant expiresAt, Instant now) {
         remaining.setVisible(expiresAt != null);
         if (expiresAt == null) return;
@@ -125,23 +126,6 @@ final class RoomDetailPanel extends JPanel {
         row.add(label(name, 11, MUTED), BorderLayout.WEST);
         row.add(value, BorderLayout.EAST);
         return row;
-    }
-
-    private static JLabel badge(String text, Color background, Color foreground) {
-        JLabel badge = new JLabel(text, SwingConstants.CENTER) {
-            @Override
-            protected void paintComponent(Graphics source) {
-                Graphics2D g = graphics(source);
-                g.setColor(background);
-                g.fillRoundRect(0, 0, getWidth(), getHeight(), 24, 24);
-                g.dispose();
-                super.paintComponent(source);
-            }
-        };
-        badge.setFont(font(10, false));
-        badge.setForeground(foreground);
-        badge.setBorder(BorderFactory.createEmptyBorder(5, 10, 5, 10));
-        return badge;
     }
 
     private static JPanel note(String text) {

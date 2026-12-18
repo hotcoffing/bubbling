@@ -76,6 +76,13 @@ public class BubbleService {
                 .toList();
     }
 
+    public List<Bubble> findAllByUser(User user) {
+        return store.findAll()
+                .stream()
+                .filter(b -> b.getOwner().equals(user))
+                .toList();
+    }
+
     public Bubble update(
             User requester,
             String bubbleId,

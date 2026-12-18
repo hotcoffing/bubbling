@@ -39,6 +39,8 @@ public enum MessageType {
     BUBBLE_REACTED,
     BUBBLE_DETAIL_REQUEST,
     BUBBLE_DETAIL,
+    MY_BUBBLE_LIST_REQUEST, // 내가 생성한 비눗방울만(삭제된 비눗방울 X)
+    MY_BUBBLE_LIST,
 
     // 상담 요청 (비공개 채팅방)
     CHAT_REQUEST,
@@ -91,6 +93,8 @@ public enum MessageType {
     GAME_RESULT_SAVED,
     GAME_RANKING_REQUEST,
     GAME_RANKING,
+    MY_GAME_STATISTICS_REQUEST,
+    MY_GAME_STATISTICS,
 
     // 시스템 오류
     ERROR

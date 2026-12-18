@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Objects;
 import static bubbling.client.ui.style.Styles.*;
 
-/** Native mutually exclusive choices shared by the editor's option sections. */
+// 비눗방울 생성 / 수정 다이얼로그에서 공용으로 쓰는 단일 선택 토글 버튼 그룹
 final class OptionGroup<T> extends JPanel {
     record Choice<T>(T value, String title, String description, Icon icon) {
         Choice(T value, String title) {

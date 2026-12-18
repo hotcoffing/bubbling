@@ -3,7 +3,7 @@ package bubbling.client.ui.drawing;
 import bubbling.client.ui.model.UiSession;
 import javax.swing.*;
 
-/** Geometry and physics state accessors shared by painting, hit testing, placement and motion. */
+// 비눗방울 배치 / 이동 / 렌더링이 공통으로 참조하는 방 / 위치 / 속도 접근 유틸
 final class BubbleGeometry {
     static final int SHADOW_PADDING = 18;
     static final double GAP = 8;

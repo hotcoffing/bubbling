@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 
-/** Display/input limits count grapheme clusters, not UTF-16 code units. */
+// 말풍선 / 입력창 글자 수 제한 및 줄바꿈 계산 (이모지 포함 그래핌 클러스터 기준)
 public final class MessageText {
     public static final int COLUMNS = 14;
     public static final int MAX_LINES = 3;
@@ -21,7 +21,7 @@ public final class MessageText {
         return !text.contains("\n") && !text.contains("\r") && characters(text).size() <= MAX_LENGTH;
     }
 
-    /** Preserves whitespace and old explicit line breaks; never mutates stored text. */
+    // 최대 너비와 글자 수(COLUMNS) 기준으로 말풍선 출력용 줄 분리
     public static List<String> lines(String text, java.util.function.ToIntFunction<String> width, int maxWidth) {
         List<String> result = new ArrayList<>();
         StringBuilder line = new StringBuilder();
@@ -45,7 +45,7 @@ public final class MessageText {
         return List.copyOf(result);
     }
 
-    /** Wraps grapheme code points to fit pixel width and clamps overflow with an ellipsis. */
+    // 지정한 최대 줄 수를 넘는 텍스트는 픽셀 폭에 맞춰 잘라내고 말줄임표(…) 처리
     public static List<String> wrapWithEllipsis(String text, java.util.function.ToIntFunction<String> width,
             int maxWidth, int maxLines) {
         List<String> lines = new ArrayList<>();

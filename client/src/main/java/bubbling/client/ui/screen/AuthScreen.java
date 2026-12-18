@@ -1,10 +1,13 @@
 package bubbling.client.ui.screen;
 
+import bubbling.client.ui.style.UiButtons;
+
 import javax.swing.*;
 import java.awt.*;
 import java.util.Arrays;
 import static bubbling.client.ui.style.Styles.*;
 
+// 로그인 / 회원가입 겸용 인증 화면 (비밀번호 확인 검증 및 민감 char[] 메모리 즉시 소거)
 public final class AuthScreen extends JPanel {
     private static final Color GRADIENT_START = color("7650e3"), GRADIENT_END = color("9c78f1"),
             OVAL_SOFT = new Color(255, 255, 255, 20), SUBTITLE_INK = new Color(255, 255, 255, 180),
@@ -12,7 +15,7 @@ public final class AuthScreen extends JPanel {
 
     @FunctionalInterface
     public interface Submit {
-        void accept(String loginId, String password, String nickname);
+        boolean accept(String loginId, String password, String nickname);
     }
 
     private final JPanel card = card(Color.WHITE, 52);
@@ -31,8 +34,7 @@ public final class AuthScreen extends JPanel {
         if (signup) loginId.putClientProperty("JTextField.placeholderText", "아이디 8~32자 · 영문으로 시작");
         field(form, "아이디", loginId);
         JPasswordField password = passwordInput(signup ? "8~64자 · 영문, 숫자, 특수문자 포함" : "비밀번호를 입력해주세요");
-        if (signup) password.setToolTipText("허용 특수문자: !@#$%^&*");
-        field(form, "비밀번호", password);
+        field(form, "비밀번호", signup ? "허용 특수문자: !@#$%^&*" : null, password);
         JPasswordField confirmation = signup ? passwordInput("비밀번호를 한 번 더 입력해주세요") : null;
         JTextField nickname = input("사용할 닉네임을 입력해주세요");
         if (signup) {
@@ -41,9 +43,10 @@ public final class AuthScreen extends JPanel {
         }
         submit = pending(signup ? "가입 완료" : "로그인");
         submit.addActionListener(event -> submit(action, password, confirmation, nickname));
+        loginId.addActionListener(event -> password.requestFocusInWindow());
         if (signup) {
             password.addActionListener(event -> confirmation.requestFocusInWindow());
-            confirmation.addActionListener(event -> submit.doClick());
+            confirmation.addActionListener(event -> nickname.requestFocusInWindow());
             nickname.addActionListener(event -> submit.doClick());
         } else {
             password.addActionListener(event -> submit.doClick());
@@ -53,8 +56,7 @@ public final class AuthScreen extends JPanel {
         append(form, submit, 16);
         JPanel modeSwitch = panel(new FlowLayout(FlowLayout.CENTER, 6, 0));
         modeSwitch.add(label(signup ? "이미 계정이 있나요?" : "아직 계정이 없나요?", 12, MUTED));
-        JButton link = button(signup ? "로그인" : "회원가입", false, switchMode);
-        link.putClientProperty("flat", true);
+        JButton link = UiButtons.flat(signup ? "로그인" : "회원가입", switchMode);
         link.setMargin(new Insets(3, 5, 3, 5));
         link.setFont(font(12, true));
         modeSwitch.add(link);
@@ -63,6 +65,7 @@ public final class AuthScreen extends JPanel {
         card.add(form);
     }
 
+    // 입력 검증 후 인증 콜백 호출 및 비밀번호 char 배열 즉시 초기화
     private void submit(Submit action, JPasswordField password, JPasswordField confirmation, JTextField nickname) {
         char[] entered = password.getPassword();
         char[] repeated = confirmation == null ? null : confirmation.getPassword();
@@ -73,9 +76,10 @@ public final class AuthScreen extends JPanel {
                 confirmation.selectAll();
                 return;
             }
-            action.accept(loginId.getText(), new String(entered), nickname.getText());
-            password.setText("");
-            if (confirmation != null) confirmation.setText("");
+            if (action.accept(loginId.getText(), new String(entered), nickname.getText())) {
+                password.setText("");
+                if (confirmation != null) confirmation.setText("");
+            }
         } finally {
             Arrays.fill(entered, '\0');
             if (repeated != null) Arrays.fill(repeated, '\0');
@@ -89,11 +93,12 @@ public final class AuthScreen extends JPanel {
     }
 
     private void field(JPanel p, String name, JTextField input) {
-        JLabel l = label(name, 12, INK);
+        field(p, name, null, input);
+    }
+
+    private void field(JPanel p, String name, String hint, JTextField input) {
         input.setFont(font(12, false));
-        l.setLabelFor(input);
-        append(p, l, 6);
-        append(p, input, 12);
+        append(p, labeledField(name, 12, INK, false, hint, input, 6), 12);
     }
 
     public void doLayout() {

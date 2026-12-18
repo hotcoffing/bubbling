@@ -3,12 +3,14 @@ package bubbling.client.ui.screen;
 import bubbling.client.ui.model.*;
 import bubbling.client.ui.dialog.*;
 import bubbling.client.ui.drawing.*;
+import bubbling.client.ui.style.UiButtons;
 import bubbling.common.enums.ChatRequestStatus;
 import javax.swing.*;
 import java.awt.*;
 import java.util.function.Consumer;
 import static bubbling.client.ui.style.Styles.*;
 
+// 홈 화면 (움직이는 비눗방울 스테이지, 카테고리 필터, 우측 방 상세 패널 및 요청 관리 연동)
 public final class HomeScreen extends JPanel {
     private static final double MOTION_SPEED_MULTIPLIER = 10.0;
     private static final int DETAIL_WIDTH = 408;
@@ -26,11 +28,12 @@ public final class HomeScreen extends JPanel {
     private String category = "전체";
     private UiSession.Room selected;
     private boolean automatic;
+    // 방 목록 주기 갱신 타이머(500ms) 및 비눗방울 부유 애니메이션 타이머(30ms)
     private final javax.swing.Timer timer;
     private String signature = "";
     private DetailState detailState;
     private record DetailState(String roomId, RoomView view, int people, boolean joined, boolean ended,
-            boolean hidden, long retrySeconds, String requestId, ChatRequestStatus requestStatus) {
+            boolean hidden, boolean requestRejected, String requestId, ChatRequestStatus requestStatus) {
     }
     private final javax.swing.Timer motion = new javax.swing.Timer(MOTION_INTERVAL_MS,
             e -> BubbleMotion.advance(field, MOTION_SPEED_MULTIPLIER));
@@ -57,15 +60,13 @@ public final class HomeScreen extends JPanel {
         detail.setVisible(false);
         add(detail, BorderLayout.EAST);
         timer = new javax.swing.Timer(REFRESH_INTERVAL_MS, e -> refresh());
-        addHierarchyListener(e -> {
-            if (isShowing()) {
-                refresh();
-                timer.start();
-                motion.start();
-            } else {
-                timer.stop();
-                motion.stop();
-            }
+        bindVisibilityLifecycle(this, () -> {
+            refresh();
+            timer.start();
+            motion.start();
+        }, () -> {
+            timer.stop();
+            motion.stop();
         });
         addComponentListener(new java.awt.event.ComponentAdapter() {
             public void componentResized(java.awt.event.ComponentEvent e) {
@@ -101,6 +102,7 @@ public final class HomeScreen extends JPanel {
         refresh();
     }
 
+    // 방 목록 상태 시그니처를 비교해 변경 시에만 비눗방울 버튼을 추가/제거하고 기존 버튼 / 이동 상태 유지
     public void refresh() {
         var rooms = session.rooms();
         String key = category + rooms.stream()
@@ -129,6 +131,7 @@ public final class HomeScreen extends JPanel {
                         automatic = false;
                         detailState = null;
                         detail.setVisible(true);
+                        session.requestDetail(r);
                         renderDetail();
                     });
                     bubbleButtons.put(r.id, b);
@@ -162,6 +165,7 @@ public final class HomeScreen extends JPanel {
         }
     }
 
+    // 선택된 방의 참여 상태 / 요청 상태(대기/거절) / 방장 권한에 따라 상세 패널 버튼 구성
     private void renderDetail() {
         if (selected == null) {
             return;
@@ -170,8 +174,8 @@ public final class HomeScreen extends JPanel {
         var request = session.outgoing(r);
         detailContent.updateRemaining(r.expiresAt, session.now());
         detailContent.updateReaction(r.reactionCount, session.canReact(r));
-        long remaining = session.retrySeconds(r);
-        DetailState next = new DetailState(r.id, r.view, r.people, r.joined, r.ended, session.hidden(r), remaining,
+        boolean rejected = !r.joined && !r.ended && !r.view.owner() && session.isRequestRejected(r);
+        DetailState next = new DetailState(r.id, r.view, r.people, r.joined, r.ended, session.hidden(r), rejected,
                 request == null ? null : request.id, request == null ? null : request.status);
         if (next.equals(detailState)) {
             return;
@@ -179,10 +183,14 @@ public final class HomeScreen extends JPanel {
         detailState = next;
         detailContent.showRoom(r.view, r.people);
         JPanel p = column();
-        String text = r.ended ? "기록 보기" : r.joined ? "대화로 이동" : session.hidden(r) ? "현재 참여할 수 없어요" : remaining > 0
-                ? remaining + "초 후 재요청" : request != null && request.status == ChatRequestStatus.PENDING ? "참여 요청 대기 중" : r.view.privateRoom()
-                && !r.view.owner() ? "참여 요청하기" : "대화 참여하기";
-        JButton join = button(text, true, () -> UiErrors.perform(this, () -> {
+        String text = r.ended ? "기록 보기"
+                : r.joined ? "대화로 이동"
+                : session.hidden(r) ? "현재 참여할 수 없어요"
+                : rejected ? "참여 요청 거절됨"
+                : request != null && request.status == ChatRequestStatus.PENDING ? "참여 요청 대기 중"
+                : r.view.privateRoom() && !r.view.owner() ? "참여 요청하기"
+                : "대화 참여하기";
+        JButton join = UiButtons.gradient(text, () -> UiErrors.perform(this, () -> {
             if (!r.joined && !r.ended && r.view.privateRoom() && !r.view.owner()) {
                 session.request(r);
             } else {
@@ -190,13 +198,12 @@ public final class HomeScreen extends JPanel {
             }
             refresh();
         }));
-        boolean entryEnabled = r.joined || r.ended || !session.hidden(r) && remaining == 0
+        boolean entryEnabled = r.joined || r.ended || !session.hidden(r) && !rejected
                 && (request == null || request.status != ChatRequestStatus.PENDING);
         join.setEnabled(entryEnabled);
-        join.putClientProperty("gradient", true);
         RoomDetailPanel.addAction(p, join, true, 14);
-        if (request != null && request.status == ChatRequestStatus.REJECTED) {
-            append(p, label("참여 요청이 거절되었어요.", 11, MUTED), 12);
+        if (rejected) {
+            append(p, label("참여 요청이 거절되어 다시 참여할 수 없어요.", 11, MUTED), 12);
         }
         if (r.view.owner()) {
             if (r.view.privateRoom()) {
@@ -212,7 +219,7 @@ public final class HomeScreen extends JPanel {
                     refresh();
                 }
             });
-            remove.setEnabled(!r.removed);
+            remove.setEnabled(!r.deleted);
             JPanel ownerActions = panel(new GridLayout(1, 2, 7, 0));
             edit.setText("수정");
             edit.setIcon(penIcon());
@@ -241,6 +248,7 @@ public final class HomeScreen extends JPanel {
     }
 
     private void openRequestManager() {
+        session.requestIncomingRequests();
         RequestManagerDialog dialog = new RequestManagerDialog(SwingUtilities.getWindowAncestor(this),
                 session, this::refresh);
         requestsOpened.run();

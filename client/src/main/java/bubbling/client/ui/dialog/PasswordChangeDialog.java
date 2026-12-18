@@ -8,47 +8,39 @@ import java.util.Arrays;
 
 import static bubbling.client.ui.style.Styles.*;
 
+// 계정 비밀번호 변경 모달 (비밀번호 정책 검증 및 입력 char[] 메모리 즉시 소거)
 public final class PasswordChangeDialog extends JDialog {
     private static final String PASSWORD_FORMAT =
             "(?=.*[A-Za-z])(?=.*[0-9])(?=.*[!@#$%^&*])[A-Za-z0-9!@#$%^&*]{8,64}";
-    private static final Color FIELD_LABEL = color("575164"), INPUT_INK = color("484252");
 
     public PasswordChangeDialog(Window owner, boolean editable, UiSession session) {
         super(owner, "비밀번호 변경", ModalityType.APPLICATION_MODAL);
-        ModalStyle.prepare(this);
-        JPanel body = ModalStyle.surface(18);
-        body.add(ModalStyle.header(getTitle(), editable
-                ? "현재 비밀번호를 확인한 뒤 새 비밀번호로 변경할 수 있어요."
-                : "로그인 후 비밀번호를 변경할 수 있어요.", this::dispose), BorderLayout.NORTH);
 
         JPanel form = column();
-        JPasswordField currentPassword = passwordField("현재 비밀번호를 입력해주세요");
-        JPasswordField newPassword = passwordField("8~64자 · 영문, 숫자, 특수문자 포함");
-        newPassword.setToolTipText("허용 특수문자: !@#$%^&*");
-        JPasswordField confirmPassword = passwordField("새 비밀번호를 한 번 더 입력해주세요");
+        JPasswordField currentPassword = ModalStyle.passwordField("현재 비밀번호를 입력해주세요");
+        JPasswordField newPassword = ModalStyle.passwordField("8~64자 · 영문, 숫자, 특수문자 포함");
+        JPasswordField confirmPassword = ModalStyle.passwordField("새 비밀번호를 한 번 더 입력해주세요");
 
-        append(form, field("현재 비밀번호", currentPassword), 14);
-        append(form, field("새 비밀번호", newPassword), 14);
-        append(form, field("새 비밀번호 확인", confirmPassword), 0);
-        body.add(ModalStyle.scrollContent(form), BorderLayout.CENTER);
+        append(form, ModalStyle.formField("현재 비밀번호", currentPassword), 14);
+        append(form, ModalStyle.formField("새 비밀번호", "허용 특수문자: !@#$%^&*", newPassword), 14);
+        append(form, ModalStyle.formField("새 비밀번호 확인", confirmPassword), 0);
 
-        JPanel actions = panel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-        actions.add(ModalStyle.action("취소", false, this::dispose));
         JButton commit = ModalStyle.action("변경 저장", true,
                 () -> submit(session, currentPassword, newPassword, confirmPassword));
         commit.setEnabled(editable);
-        actions.add(commit);
-        body.add(actions, BorderLayout.SOUTH);
+        JPanel actions = ModalStyle.footerActions(8, ModalStyle.action("취소", false, this::dispose), commit);
 
         currentPassword.addActionListener(e -> newPassword.requestFocusInWindow());
         newPassword.addActionListener(e -> confirmPassword.requestFocusInWindow());
         confirmPassword.addActionListener(e -> commit.doClick());
 
-        setContentPane(body);
-        setSize(480, 420);
-        ModalStyle.install(this);
+        ModalStyle.mount(this, getTitle(), editable
+                ? "현재 비밀번호를 확인한 뒤 새 비밀번호로 변경할 수 있어요."
+                : "로그인 후 비밀번호를 변경할 수 있어요.",
+                18, ModalStyle.scrollContent(form), actions, 480, 420, false);
     }
 
+    // 현재/새 비밀번호 규칙 및 일치 여부 검증 후 서버 요청, 종료 시 문자 배열 0으로 초기화
     private void submit(UiSession session, JPasswordField currentField,
             JPasswordField newField, JPasswordField confirmField) {
         char[] currentChars = currentField.getPassword();
@@ -91,28 +83,5 @@ public final class PasswordChangeDialog extends JDialog {
             Arrays.fill(newChars, '\0');
             Arrays.fill(confirmChars, '\0');
         }
-    }
-
-    private static JPanel field(String caption, JComponent input) {
-        JPanel field = column();
-        JLabel name = label(caption, 10, FIELD_LABEL);
-        name.setFont(font(10, true));
-        name.setLabelFor(input);
-        append(field, name, 7);
-        append(field, input, 0);
-        field.setMaximumSize(new Dimension(Integer.MAX_VALUE, field.getPreferredSize().height));
-        return field;
-    }
-
-    private static JPasswordField passwordField(String hint) {
-        JPasswordField field = passwordInput(hint);
-        field.setFont(font(10, false));
-        field.setForeground(INPUT_INK);
-        field.setBackground(SURFACE);
-        field.putClientProperty("FlatLaf.style", "arc: 10; borderColor: #e7e2ef");
-        field.setPreferredSize(new Dimension(0, 40));
-        field.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
-        field.setMinimumSize(new Dimension(0, 40));
-        return field;
     }
 }

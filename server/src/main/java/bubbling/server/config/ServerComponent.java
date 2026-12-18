@@ -192,6 +192,12 @@ public class ServerComponent {
                 true,
                 handler::detail
         );
+
+        messageDispatcher.register(
+                MessageType.MY_BUBBLE_LIST_REQUEST,
+                true,
+                handler::myHistory
+        );
     }
 
     private void registerChatRoomHandlers() {
@@ -324,6 +330,12 @@ public class ServerComponent {
                 MessageType.GAME_RESULT_REQUEST,
                 true,
                 handler::result
+        );
+
+        messageDispatcher.register(
+                MessageType.MY_GAME_STATISTICS_REQUEST,
+                true,
+                handler::myGameLog
         );
     }
 

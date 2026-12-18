@@ -1,15 +1,13 @@
 package bubbling.server.handler;
 
 import bubbling.common.codec.JsonCodec;
-import bubbling.common.dto.game.GameRankingData;
-import bubbling.common.dto.game.GameRankingRequest;
-import bubbling.common.dto.game.GameRankingResponse;
-import bubbling.common.dto.game.GameResultRequest;
+import bubbling.common.dto.game.*;
 import bubbling.common.protocol.MessageEnvelope;
 import bubbling.common.protocol.MessageType;
 import bubbling.server.domain.User;
 import bubbling.server.exception.BaseException;
 import bubbling.server.exception.code.GameExceptionCode;
+import bubbling.server.mapper.GameResultMapper;
 import bubbling.server.network.ClientConnection;
 import bubbling.server.network.MessageSender;
 import bubbling.server.service.game.GameResultService;
@@ -81,6 +79,37 @@ public class GameResultHandler {
                 MessageType.GAME_RESULT_SAVED,
                 message.requestId(),
                 null
+        );
+        messageSender.send(clientConnection, response);
+    }
+
+    public void myGameLog(ClientConnection clientConnection, MessageEnvelope message) {
+        MyGameHistoryRequest request = jsonCodec.fromPayload(
+                message.payload(),
+                MyGameHistoryRequest.class
+        );
+
+        User user = clientConnection.requireAuthenticatedUser();
+
+        int max = gameResultService.getMyMax(user, request.gameType());
+        int avg = gameResultService.getMyAvg(user, request.gameType());
+        int sum = gameResultService.getMySum(user, request.gameType());
+        List<GameResultDto> history = gameResultService.findAllByUserAndGame(user, request.gameType())
+                .stream()
+                .map(GameResultMapper::toDto)
+                .toList();
+
+        MyGameHistoryResponse payload = new MyGameHistoryResponse(
+                request.gameType(),
+                max,
+                sum,
+                avg,
+                history
+        );
+        MessageEnvelope response = new MessageEnvelope(
+                MessageType.MY_GAME_STATISTICS,
+                message.requestId(),
+                jsonCodec.toPayload(payload)
         );
         messageSender.send(clientConnection, response);
     }

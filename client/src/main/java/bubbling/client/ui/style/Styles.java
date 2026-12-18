@@ -3,22 +3,25 @@ package bubbling.client.ui.style;
 import com.formdev.flatlaf.ui.FlatPasswordFieldUI;
 
 import javax.swing.*;
+import javax.swing.plaf.basic.BasicSliderUI;
 import javax.swing.text.Element;
 import javax.swing.text.PasswordView;
 import javax.swing.text.View;
 import java.awt.*;
-import java.awt.geom.Path2D;
+import java.util.List;
+import java.util.function.BooleanSupplier;
 
-/** CSS tokens and native Swing controls; no HTML renderer. */
+// 클라이언트 전역 색상 토큰 및 공통 Swing UI 컴포넌트 / 레이아웃 헬퍼 팩토리
 public final class Styles {
     public static final Color BG = color("faf9fe"), INK = color("29263a"), MUTED = color("aaa5b5"), PURPLE = color("7952de"),
             LINE = color("ebe8f4"), SOFT = color("f2efff"), SUBTLE = color("736b80"), COPY = color("625b70"),
             SURFACE = color("fbfafd"), DANGER_BG = color("fff0f4"), DANGER_INK = color("a44660"),
-            BADGE_RED = color("c93d60"), ACTIVE_BG = color("e7f9f3"), ACTIVE_DOT = color("52d4aa");
-    private static final Color DISABLED_FILL = color("e8e5ed"), CATEGORY_HOVER_BG = color("eee9ff"),
-            TRANSPARENT = new Color(0, 0, 0, 0), GRADIENT_START = color("8254f6"), GRADIENT_END = color("6740dc"),
-            CLOSE_BG = color("f6f4f9"), CLOSE_INK = color("9e99aa"), CATEGORY_ACTIVE_INK = color("6540d8"),
-            CATEGORY_IDLE_INK = color("777388"), HEART_DISABLED = color("c98797"), INACTIVE_BG = color("f1eef5");
+            DANGER_HOVER_BG = color("f9dce5"), BADGE_RED = color("c93d60"), ACTIVE_BG = color("e7f9f3"),
+            ACTIVE_DOT = color("52d4aa"), GOLD_BG = color("fff4d6"), GOLD_INK = color("b47b00"),
+            SILVER_BG = color("eff2f8"), SILVER_INK = color("59637a"), BRONZE_BG = color("fceee3"),
+            BRONZE_INK = color("9e5a28");
+    private static final Color SLIDER_TRACK_IDLE = color("e4def2");
+
     private Styles() {
     }
 
@@ -44,6 +47,7 @@ public final class Styles {
         return g;
     }
 
+    // 라벨 / 패널 / 여백 / 버튼 / 슬라이더 등 공통 UI 컴포넌트 생성 헬퍼 묶음
     public static JLabel label(String text, int size, Color color) {
         JLabel l = new JLabel(text);
         l.setFont(font(size, false));
@@ -80,256 +84,226 @@ public final class Styles {
     }
 
     public static JButton button(String text, boolean primary, Runnable action) {
-        JButton b = new JButton(text) {
+        return UiButtons.button(text, primary, action);
+    }
+
+    public static JButton refreshButton(Runnable action) {
+        return UiButtons.refresh(action);
+    }
+
+    public static JButton closeButton(String tooltip, Runnable action) {
+        return UiButtons.close(tooltip, action);
+    }
+
+    public static JButton reactionButton(Runnable action) {
+        return UiButtons.reaction(action);
+    }
+
+    public static void updateReactionButton(JButton button, int count, boolean enabled) {
+        UiButtons.updateReaction(button, count, enabled);
+    }
+
+    public static JButton pending(String text) {
+        return UiButtons.pending(text);
+    }
+
+    public static void removeButtonOutline(JButton button) {
+        UiButtons.removeOutline(button);
+    }
+
+    public static JButton categoryTab(String text, Runnable action) {
+        return UiButtons.categoryTab(text, action);
+    }
+
+    public static void selectCategoryTab(JButton tab, boolean selected) {
+        UiButtons.selectCategoryTab(tab, selected);
+    }
+
+    public static JSlider slider(int min, int max, int value, String accessibleName, BooleanSupplier muted) {
+        JSlider slider = new JSlider(min, max, value);
+        slider.setOpaque(false);
+        slider.setFocusable(false);
+        slider.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        slider.setPreferredSize(new Dimension(0, 20));
+        if (accessibleName != null && !accessibleName.isBlank()) {
+            slider.getAccessibleContext().setAccessibleName(accessibleName);
+        }
+        slider.setUI(new RoundedSliderUI(slider, muted != null ? muted : () -> false));
+        return slider;
+    }
+
+    private static final class RoundedSliderUI extends BasicSliderUI {
+        private final BooleanSupplier muted;
+
+        RoundedSliderUI(JSlider slider, BooleanSupplier muted) {
+            super(slider);
+            this.muted = muted;
+        }
+
+        @Override
+        public void paintTrack(Graphics source) {
+            Graphics2D g = graphics(source);
+            Rectangle t = trackRect;
+            int trackY = t.y + (t.height - 5) / 2;
+            g.setColor(SLIDER_TRACK_IDLE);
+            g.fillRoundRect(t.x, trackY, t.width, 5, 5, 5);
+            int fillWidth = Math.max(0, thumbRect.x + thumbRect.width / 2 - t.x);
+            g.setColor(muted.getAsBoolean() ? MUTED : PURPLE);
+            g.fillRoundRect(t.x, trackY, Math.min(t.width, fillWidth), 5, 5, 5);
+            g.dispose();
+        }
+
+        @Override
+        public void paintThumb(Graphics source) {
+            Graphics2D g = graphics(source);
+            int size = 13;
+            int x = thumbRect.x + (thumbRect.width - size) / 2;
+            int y = thumbRect.y + (thumbRect.height - size) / 2;
+            g.setColor(Color.WHITE);
+            g.fillOval(x - 1, y - 1, size + 2, size + 2);
+            g.setColor(muted.getAsBoolean() ? MUTED : PURPLE);
+            g.fillOval(x, y, size, size);
+            g.dispose();
+        }
+
+        @Override
+        public void paintFocus(Graphics g) {
+            // Keep clean rounded aesthetic without focus ring.
+        }
+
+        @Override
+        protected Dimension getThumbSize() {
+            return new Dimension(15, 15);
+        }
+    }
+
+    public static JPanel labeledField(String caption, int captionSize, Color captionColor,
+                                      boolean captionBold, String hint, JComponent input, int labelGap) {
+        JPanel field = column();
+        JLabel name = label(caption, captionSize, captionColor);
+        name.setFont(font(captionSize, captionBold));
+        name.setLabelFor(input);
+        if (hint == null || hint.isBlank()) {
+            append(field, name, labelGap);
+        } else {
+            FlowLayout layout = new FlowLayout(FlowLayout.LEFT, 0, 0);
+            layout.setAlignOnBaseline(true);
+            JPanel labelRow = panel(layout);
+            labelRow.add(name);
+            labelRow.add(Box.createHorizontalStrut(8));
+            labelRow.add(label(hint, 10, MUTED));
+            labelRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, labelRow.getPreferredSize().height));
+            append(field, labelRow, labelGap);
+        }
+        append(field, input, 0);
+        field.setMaximumSize(new Dimension(Integer.MAX_VALUE, field.getPreferredSize().height));
+        return field;
+    }
+
+    public static JLabel pillBadge(String text, Color bg, Color fg, int fontSize, boolean bold,
+                                   int arc, Insets padding) {
+        return pillBadge(text, bg, fg, fontSize, bold, arc, padding, false);
+    }
+
+    public static JLabel pillBadge(String text, Color bg, Color fg, int fontSize, boolean bold,
+                                   int arc, Insets padding, boolean outline) {
+        JLabel badge = new JLabel(text, SwingConstants.CENTER) {
             @Override
             protected void paintComponent(Graphics source) {
                 Graphics2D g = graphics(source);
-                Color fill = primary ? PURPLE : (getModel().isRollover() || isSelected() ? SOFT : Color.WHITE);
-                if (!isEnabled()) {
-                    fill = DISABLED_FILL;
-                }
-                boolean borderless = Boolean.TRUE.equals(getClientProperty("borderless"));
-                if (borderless && isEnabled() && hasFocus()) {
-                    fill = SOFT;
-                }
-                boolean flat = Boolean.TRUE.equals(getClientProperty("flat"));
-                boolean floating = Boolean.TRUE.equals(getClientProperty("floating"));
-                boolean gradient = floating || Boolean.TRUE.equals(getClientProperty("gradient"));
-                boolean soft = Boolean.TRUE.equals(getClientProperty("soft"));
-                boolean category = Boolean.TRUE.equals(getClientProperty("categoryTab"));
-                int arc = floating ? 48 : flat ? 36 : 20;
-                if (soft && isEnabled() && !getModel().isRollover() && !isSelected()) {
-                    fill = getBackground();
-                }
-                if (soft && isEnabled() && getModel().isRollover()
-                        && getClientProperty("softHover") instanceof Color hoverColor) {
-                    fill = hoverColor;
-                }
-                if (category) {
-                    fill = getModel().isRollover() || isSelected() || hasFocus() ? CATEGORY_HOVER_BG : TRANSPARENT;
-                }
-                if (gradient && isEnabled()) {
-                    g.setPaint(new GradientPaint(0, 0, GRADIENT_START, getWidth(), getHeight(), GRADIENT_END));
-                } else {
-                    g.setColor(fill);
-                }
-                if (!flat || soft || getModel().isRollover() || isSelected() || (category || borderless) && hasFocus()) {
-                    g.fillRoundRect(0, 0, getWidth(), getHeight(), arc, arc);
-                }
-                g.setColor(LINE);
-                if (!primary && !flat && !borderless) {
-                    g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 20, 20);
-                }
-                if (hasFocus() && !category && !borderless) {
-                    g.setColor(PURPLE);
-                    g.drawRoundRect(2, 2, getWidth() - 5, getHeight() - 5, 18, 18);
+                g.setColor(bg);
+                g.fillRoundRect(0, 0, getWidth(), getHeight(), arc, arc);
+                if (outline) {
+                    g.setColor(LINE);
+                    g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, arc, arc);
                 }
                 g.dispose();
                 super.paintComponent(source);
             }
         };
-        b.setContentAreaFilled(false);
-        b.setBorderPainted(false);
-        b.setFocusPainted(false);
-        b.setFont(font(11, true));
-        b.setForeground(primary ? Color.WHITE : PURPLE);
-        b.setMargin(new Insets(8, 12, 8, 12));
-        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        b.addActionListener(e -> action.run());
-        return b;
+        badge.setFont(font(fontSize, bold));
+        badge.setForeground(fg);
+        if (padding != null) {
+            badge.setBorder(BorderFactory.createEmptyBorder(padding.top, padding.left, padding.bottom, padding.right));
+        }
+        return badge;
     }
 
-    public static JButton closeButton(String tooltip, Runnable action) {
-        JButton close = button("", false, action);
-        close.putClientProperty("flat", true);
-        close.putClientProperty("soft", true);
-        close.setBackground(CLOSE_BG);
-        close.setForeground(CLOSE_INK);
-        close.setIcon(icon("close"));
-        close.setBorder(BorderFactory.createEmptyBorder());
-        close.setPreferredSize(new Dimension(34, 34));
-        close.setToolTipText(tooltip);
-        close.getAccessibleContext().setAccessibleName(tooltip);
-        return close;
+    public static JPanel rankBadge(int rank, String text, Color fallbackBg, int fontSize,
+                                   int radius, Insets padding, Dimension fixedSize) {
+        Color bg = rank == 1 ? GOLD_BG : rank == 2 ? SILVER_BG : rank == 3 ? BRONZE_BG : fallbackBg;
+        Color fg = rank == 1 ? GOLD_INK : rank == 2 ? SILVER_INK : rank == 3 ? BRONZE_INK : SUBTLE;
+        JPanel badge = card(bg, radius, false);
+        badge.setLayout(new BorderLayout());
+        if (padding != null) {
+            badge.setBorder(BorderFactory.createEmptyBorder(padding.top, padding.left, padding.bottom, padding.right));
+        }
+        if (fixedSize != null) {
+            badge.setPreferredSize(fixedSize);
+        }
+        JLabel label = title(text, fontSize);
+        label.setForeground(fg);
+        label.setHorizontalAlignment(SwingConstants.CENTER);
+        badge.add(label, BorderLayout.CENTER);
+        return badge;
     }
 
-    public static JButton reactionButton(Runnable action) {
-        JButton reaction = button("", false, action);
-        Icon heart = icon("heart");
-        reaction.setIcon(heart);
-        reaction.setDisabledIcon(heart);
-        reaction.setIconTextGap(3);
-        reaction.setMargin(new Insets(1, 5, 1, 5));
-        reaction.setFont(font(9, true));
-        reaction.putClientProperty("flat", true);
-        return reaction;
+    public static JPanel placeholderCard(String message, Color bg, Color fg, int radius,
+                                         int height, Icon icon, boolean centered) {
+        JPanel cardPanel = card(bg, radius);
+        cardPanel.setLayout(icon != null ? new GridBagLayout() : new BorderLayout());
+        if (icon == null) {
+            pad(cardPanel, height > 0 ? 24 : 18);
+        }
+        JLabel caption = label(message, 12, fg);
+        if (icon != null) {
+            caption.setIcon(icon);
+            caption.setIconTextGap(10);
+        }
+        if (centered) {
+            caption.setHorizontalAlignment(SwingConstants.CENTER);
+        }
+        if (icon != null) {
+            cardPanel.add(caption);
+        } else {
+            cardPanel.add(caption, BorderLayout.CENTER);
+        }
+        cardPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        if (height > 0) {
+            cardPanel.setPreferredSize(new Dimension(0, height));
+            cardPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, height));
+        } else {
+            cardPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, cardPanel.getPreferredSize().height));
+        }
+        return cardPanel;
     }
 
-    public static void updateReactionButton(JButton button, int count, boolean enabled) {
-        button.setEnabled(enabled);
-        button.setText(Integer.toString(count));
-        String countLabel = "공감 " + count + "개";
-        String label = enabled ? "공감하기 · " + countLabel : countLabel;
-        button.setToolTipText(label);
-        button.getAccessibleContext().setAccessibleName(label);
-    }
-
-    public static JButton pending(String text) {
-        JButton b = button(text, true, () -> {
-        });
-        b.setEnabled(false);
-        b.setToolTipText("서버 핸들러 연결 후 사용할 수 있습니다.");
-        return b;
-    }
-
-    public static void removeButtonOutline(JButton button) {
-        Insets padding = button.getInsets();
-        button.putClientProperty("borderless", true);
-        button.setUI(new javax.swing.plaf.basic.BasicButtonUI());
-        button.setBorder(BorderFactory.createEmptyBorder(padding.top, padding.left, padding.bottom, padding.right));
-        button.setBorderPainted(false);
-        button.setFocusPainted(false);
-        button.setRolloverEnabled(true);
-    }
-
-    /** CSS category pills: transparent idle state, rounded fill and no focus/selection outline. */
-    public static JButton categoryTab(String text, Runnable action) {
-        JButton tab = button(text, false, action);
-        tab.putClientProperty("flat", true);
-        tab.putClientProperty("categoryTab", true);
-        tab.setUI(new javax.swing.plaf.basic.BasicButtonUI());
-        tab.setBorder(BorderFactory.createEmptyBorder(8, 15, 8, 15));
-        tab.setRolloverEnabled(true);
-        updateCategoryTab(tab, false);
-        tab.addMouseListener(new java.awt.event.MouseAdapter() {
-            @Override
-            public void mouseEntered(java.awt.event.MouseEvent event) {
-                updateCategoryTab(tab, true);
+    // 화면/컴포넌트 표시 여부에 맞춰 타이머 시작 / 정지 등을 연결하는 가시성 라이프사이클 훅
+    public static void bindVisibilityLifecycle(JComponent component, Runnable onShow, Runnable onHide) {
+        boolean[] wasShowing = {component.isShowing()};
+        component.addHierarchyListener(event -> {
+            boolean showing = component.isShowing();
+            if (showing == wasShowing[0]) {
+                return;
             }
-            @Override
-            public void mouseExited(java.awt.event.MouseEvent event) {
-                updateCategoryTab(tab, tab.isSelected());
+            wasShowing[0] = showing;
+            if (showing) {
+                if (onShow != null) onShow.run();
+            } else {
+                if (onHide != null) onHide.run();
             }
         });
-        return tab;
     }
 
-    public static void selectCategoryTab(JButton tab, boolean selected) {
-        tab.setSelected(selected);
-        updateCategoryTab(tab, selected);
-    }
-
-    private static void updateCategoryTab(JButton tab, boolean highlighted) {
-        tab.setFont(UiFonts.body(12, highlighted ? 700 : 400));
-        tab.setForeground(highlighted ? CATEGORY_ACTIVE_INK : CATEGORY_IDLE_INK);
-    }
-
-    /** Prototype's 24-unit pen path, rendered natively at 19px rather than a font-dependent emoji. */
     public static Icon penIcon() {
-        return new Icon() {
-            public int getIconWidth() {
-                return 19;
-            }
-            public int getIconHeight() {
-                return 19;
-            }
-            public void paintIcon(Component c, Graphics source, int x, int y) {
-                Graphics2D g = graphics(source);
-                g.translate(x, y);
-                g.scale(19.0 / 24, 19.0 / 24);
-                g.setColor(c.getForeground());
-                g.setStroke(new BasicStroke(1.7f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-                g.drawLine(12, 20, 21, 20);
-                Path2D pen = new Path2D.Double();
-                pen.moveTo(16.5, 3.5);
-                pen.curveTo(18.5, 1.5, 21.5, 4.5, 19.5, 6.5);
-                pen.lineTo(8, 18);
-                pen.lineTo(4, 19);
-                pen.lineTo(5, 15);
-                pen.closePath();
-                g.draw(pen);
-                g.dispose();
-            }
-        };
+        return UiIcons.penIcon();
     }
 
     public static Icon icon(String name) {
-        return new Icon() {
-            public int getIconWidth() {
-                return 22;
-            }
-            public int getIconHeight() {
-                return 22;
-            }
-            public void paintIcon(Component c, Graphics source, int x, int y) {
-                Graphics2D g = graphics(source);
-                g.translate(x, y);
-                g.setColor(PURPLE);
-                g.setStroke(new BasicStroke(1.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-                if (name.equals("close")) {
-                    g.setColor(c.getForeground());
-                    g.drawLine(5, 5, 17, 17);
-                    g.drawLine(17, 5, 5, 17);
-                } else if (name.equals("chevron-left")) {
-                    g.setStroke(new BasicStroke(2.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-                    Path2D chevron = new Path2D.Float();
-                    chevron.moveTo(14, 3);
-                    chevron.lineTo(6, 11);
-                    chevron.lineTo(14, 19);
-                    g.draw(chevron);
-                } else if (name.equals("home")) {
-                    g.drawOval(2, 1, 9, 9);
-                    g.drawOval(11, 11, 8, 8);
-                    g.drawOval(1, 15, 4, 4);
-                } else if (name.equals("chat")) {
-                    Path2D bubble = new Path2D.Float();
-                    bubble.moveTo(6, 3);
-                    bubble.quadTo(3, 3, 3, 6);
-                    bubble.lineTo(3, 12);
-                    bubble.quadTo(3, 15, 6, 15);
-                    bubble.lineTo(8.5, 15);
-                    bubble.lineTo(11, 19);
-                    bubble.lineTo(13.5, 15);
-                    bubble.lineTo(16, 15);
-                    bubble.quadTo(19, 15, 19, 12);
-                    bubble.lineTo(19, 6);
-                    bubble.quadTo(19, 3, 16, 3);
-                    bubble.closePath();
-                    g.draw(bubble);
-                } else if (name.equals("user") || name.equals("users")) {
-                    g.drawOval(7, 2, 7, 7);
-                    g.drawArc(4, 11, 13, 14, 0, 180);
-                    if (name.equals("users")) {
-                        g.drawArc(15, 3, 5, 6, -80, 160);
-                        g.drawArc(17, 11, 5, 10, -20, 100);
-                    }
-                } else if (name.equals("lock")) {
-                    g.drawRoundRect(5, 10, 12, 10, 2, 2);
-                    g.drawArc(8, 3, 6, 12, 0, 180);
-                    g.fillOval(10, 13, 2, 3);
-                } else if (name.equals("heart")) {
-                    g.setColor(c.isEnabled() ? BADGE_RED : HEART_DISABLED);
-                    Path2D heart = new Path2D.Float();
-                    heart.moveTo(11, 18);
-                    heart.curveTo(9, 16, 3, 12, 3, 8);
-                    heart.curveTo(3, 4, 8, 2, 11, 6);
-                    heart.curveTo(14, 2, 19, 4, 19, 8);
-                    heart.curveTo(19, 12, 13, 16, 11, 18);
-                    heart.closePath();
-                    g.fill(heart);
-                } else {
-                    g.drawLine(5, 3, 5, 19);
-                    g.drawLine(5, 3, 11, 3);
-                    g.drawLine(5, 19, 11, 19);
-                    g.drawLine(10, 11, 20, 11);
-                    g.drawLine(16, 7, 20, 11);
-                    g.drawLine(16, 15, 20, 11);
-                }
-                g.dispose();
-            }
-        };
+        return UiIcons.icon(name);
     }
 
+    // 커스텀 입력 필드, 마스킹 폭 보정 비밀번호 입력창, 스크롤 / 둥근 카드 래퍼 생성
     public static JTextField input(String hint) {
         JTextField f = new JTextField();
         f.putClientProperty("JTextField.placeholderText", hint);
@@ -376,18 +350,23 @@ public final class Styles {
             setOpaque(false);
             add(child, BorderLayout.NORTH);
         }
+
         public Dimension getPreferredScrollableViewportSize() {
             return getPreferredSize();
         }
+
         public int getScrollableUnitIncrement(Rectangle r, int orientation, int direction) {
             return 20;
         }
+
         public int getScrollableBlockIncrement(Rectangle r, int orientation, int direction) {
             return Math.max(20, r.height - 20);
         }
+
         public boolean getScrollableTracksViewportWidth() {
             return true;
         }
+
         public boolean getScrollableTracksViewportHeight() {
             return false;
         }
@@ -402,6 +381,7 @@ public final class Styles {
             {
                 setOpaque(false);
             }
+
             @Override
             protected void paintComponent(Graphics source) {
                 Graphics2D g = graphics(source);
@@ -429,21 +409,14 @@ public final class Styles {
     }
 
     public static void paintStatusDot(Graphics source, int size, int innerOffset, int innerSize, boolean active) {
-        Graphics2D g = graphics(source);
-        g.setColor(active ? ACTIVE_BG : INACTIVE_BG);
-        g.fillOval(0, 0, size, size);
-        g.setColor(active ? ACTIVE_DOT : MUTED);
-        g.fillOval(innerOffset, innerOffset, innerSize, innerSize);
-        g.dispose();
+        UiIcons.paintStatusDot(source, size, innerOffset, innerSize, active);
     }
 
     public static void logo(Graphics2D g, int x, int y, Color c, int size) {
-        g.setColor(c);
-        g.setStroke(new BasicStroke(2));
-        g.drawOval(x + 2, y + 1, 18, 18);
-        g.drawOval(x + 14, y + 14, 15, 15);
-        g.drawOval(x + 2, y + 23, 7, 7);
-        g.setFont(UiFonts.logo(size));
-        g.drawString("Bubbling", x + 41, y + 24);
+        UiIcons.logo(g, x, y, c, size);
+    }
+
+    public static List<Image> appIcons() {
+        return UiIcons.appIcons();
     }
 }

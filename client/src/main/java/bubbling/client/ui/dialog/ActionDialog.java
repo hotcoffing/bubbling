@@ -5,6 +5,7 @@ import java.awt.*;
 
 import static bubbling.client.ui.style.Styles.*;
 
+// 삭제 / 퇴장 / 종료 등 되돌릴 수 없는 작업 전 사용자 확인을 받는 공통 모달
 public final class ActionDialog {
     private ActionDialog() {
     }

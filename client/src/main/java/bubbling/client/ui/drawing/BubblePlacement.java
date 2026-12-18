@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Random;
 import bubbling.client.ui.model.UiSession;
 
-/** Places new bubbles and keeps the center of resized bubbles where space allows. */
+// 기존 비눗방울 중심 좌표를 유지하고 새 비눗방울은 겹침이 최소인 위치에 초기 배치
 public final class BubblePlacement {
     private static final int SHADOW = BubbleGeometry.SHADOW_PADDING, ATTEMPTS = 600;
     private static final double GAP = BubbleGeometry.GAP;
@@ -23,6 +23,7 @@ public final class BubblePlacement {
         }
         List<Circle> placed = new ArrayList<>();
         // Existing bubbles are anchors, including after a filter or detail-panel resize.
+        // 새로 등장한 비눗방울은 해시 기반 초기 위치에서 겹침 점수가 최소가 되는 좌표를 탐색해 배치
         for (Component component : field.getComponents()) {
             JComponent button = (JComponent) component;
             double[] position = BubbleGeometry.position(button);
@@ -39,6 +40,7 @@ public final class BubblePlacement {
             apply(button, position, diameter);
             placed.add(circle(position, diameter));
         }
+        // 새로 등장한 비눗방울은 해시 기반 초기 위치에서 겹침 점수가 최소가 되는 좌표를 탐색해 배치
         for (Component component : field.getComponents()) {
             JComponent button = (JComponent) component;
             if (BubbleGeometry.position(button) != null) {

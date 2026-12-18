@@ -1,20 +1,25 @@
 package bubbling.client.ui.screen;
 
 import bubbling.client.ui.model.*;
+import bubbling.client.ui.dialog.ActionDialog;
 import bubbling.client.ui.dialog.UiErrors;
+import bubbling.client.ui.style.TabStrip;
 import javax.swing.*;
 import java.awt.*;
 import java.util.Comparator;
-import java.util.EnumMap;
-import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import static bubbling.client.ui.style.Styles.*;
 
+// 참여 중인 대화 / 종료된 대화 목록 화면 (전체/진행 중/종료됨 필터, 미읽음 배지, 방 이동 / 삭제)
 public final class ConversationListScreen extends JPanel {
     private static final int MIN_ROW_HEIGHT = 128;
     private static final int ROW_EXTRA_HEIGHT = 6;
     private static final int EXPIRY_CHECK_MS = 1000;
+    private static final int ACTION_BUTTON_WIDTH = 112;
+    private static final int ACTION_BUTTON_HEIGHT = 63;
+    private static final int DELETE_BUTTON_WIDTH = 76;
+    private static final Color DELETE_INK = color("c5667c");
     private static final Icon NOTIFICATION_BADGE = new Icon() {
         public int getIconWidth() { return 16; }
         public int getIconHeight() { return 16; }
@@ -35,22 +40,20 @@ public final class ConversationListScreen extends JPanel {
     private final Consumer<RoomView> enter;
     private final Function<UiSession.Room, String> notificationDescription;
     private final JPanel rows = column();
-    private final JPanel tabs = panel(new FlowLayout(FlowLayout.RIGHT));
-    private final Map<Filter, JButton> filterButtons = new EnumMap<>(Filter.class);
+    private final TabStrip<Filter> filterTabs;
     private final javax.swing.Timer expiryTimer;
     private Filter filter = Filter.ACTIVE;
     private String expirySignature = "";
     private enum Filter {
-        ALL("전체"), ACTIVE("진행 중"), EXPIRED("만료됨"), ENDED("종료됨");
+        ALL("전체"), ACTIVE("진행 중"), ENDED("종료됨");
         private final String label;
         Filter(String label) {
             this.label = label;
         }
-        boolean includes(UiSession.Room room, UiSession session) {
+        boolean includes(UiSession.Room room) {
             return switch (this) {
                 case ALL -> true;
-                case ACTIVE -> !room.ended && !session.expired(room);
-                case EXPIRED -> session.expired(room);
+                case ACTIVE -> !room.ended;
                 case ENDED -> room.ended;
             };
         }
@@ -67,13 +70,12 @@ public final class ConversationListScreen extends JPanel {
         pad(content, 32);
         JPanel heading = panel(new BorderLayout());
         heading.add(title("나의 대화", 22));
+        filterTabs = TabStrip.buttonTabs(FlowLayout.RIGHT, 5, 5, this::selectFilter);
         for (Filter value : Filter.values()) {
-            JButton tab = button(value.label, false, () -> selectFilter(value));
-            tab.setSelected(value == filter);
-            filterButtons.put(value, tab);
-            tabs.add(tab);
+            filterTabs.add(value, value.label);
         }
-        heading.add(tabs, BorderLayout.EAST);
+        filterTabs.select(filter);
+        heading.add(filterTabs.panel(), BorderLayout.EAST);
         append(content, heading, 22);
         append(content, rows, 0);
         add(scroll(content));
@@ -82,14 +84,10 @@ public final class ConversationListScreen extends JPanel {
                 refresh();
             }
         });
-        addHierarchyListener(e -> {
-            if (isShowing()) {
-                refresh();
-                expiryTimer.start();
-            } else {
-                expiryTimer.stop();
-            }
-        });
+        bindVisibilityLifecycle(this, () -> {
+            refresh();
+            expiryTimer.start();
+        }, expiryTimer::stop);
         refresh();
     }
 
@@ -99,16 +97,16 @@ public final class ConversationListScreen extends JPanel {
 
     private void selectFilter(Filter next) {
         filter = next;
-        filterButtons.forEach((key, button) -> button.setSelected(key == next));
-        tabs.repaint();
+        filterTabs.select(next);
         refresh();
     }
 
+    // 필터 기준에 맞는 참여 방 목록 정렬(내 방 우선) 및 미확인 알림 배지 반영
     public void refresh() {
         expirySignature = expiryKey();
         rows.removeAll();
         var visibleRooms = session.rooms().stream()
-                .filter(r -> (r.listed || r.visited) && filter.includes(r, session))
+                .filter(r -> r.listed && filter.includes(r))
                 .sorted(Comparator.comparing((UiSession.Room r) -> !r.view.owner()))
                 .toList();
         for (var r : visibleRooms) {
@@ -123,7 +121,7 @@ public final class ConversationListScreen extends JPanel {
 
     private String expiryKey() {
         return session.rooms().stream()
-                .filter(r -> r.listed || r.visited)
+                .filter(r -> r.listed)
                 .map(r -> r.id + ":" + r.ended + ":" + session.expired(r))
                 .toList()
                 .toString();
@@ -140,7 +138,7 @@ public final class ConversationListScreen extends JPanel {
             statusRow.add(ownerBadge());
             statusRow.add(Box.createHorizontalStrut(6));
         }
-        String statusText = r.ended ? "종료됨" : session.expired(r) ? "만료됨" : "진행 중";
+        String statusText = UiFormats.roomStatus(r.ended, session.expired(r));
         statusRow.add(label(statusText
                 + (r.view.category() == null ? "" : " · " + r.view.category()), 11, PURPLE));
         statusRow.add(Box.createHorizontalGlue());
@@ -171,7 +169,34 @@ public final class ConversationListScreen extends JPanel {
         JButton action = button(r.ended ? "기록 보기" : "대화로 이동", false,
                 () -> UiErrors.perform(this, () -> enter.accept(r.view)));
         action.setEnabled(session.canOpen(r));
-        row.add(action, BorderLayout.EAST);
+        Dimension actionSize = new Dimension(ACTION_BUTTON_WIDTH, ACTION_BUTTON_HEIGHT);
+        action.setPreferredSize(actionSize);
+        action.setMinimumSize(actionSize);
+        action.setMaximumSize(actionSize);
+        JPanel actionRow = panel(null);
+        actionRow.setLayout(new BoxLayout(actionRow, BoxLayout.X_AXIS));
+        actionRow.add(action);
+        if (r.view.owner()) {
+            JButton delete = button("삭제", false, () -> {
+                if (ActionDialog.confirm(this, "비눗방울을 삭제할까요?", "삭제")) {
+                    UiErrors.perform(this, () -> {
+                        session.remove(r);
+                        refresh();
+                    });
+                }
+            });
+            delete.setForeground(DELETE_INK);
+            delete.setEnabled(!r.deleted);
+            Dimension deleteSize = new Dimension(DELETE_BUTTON_WIDTH, ACTION_BUTTON_HEIGHT);
+            delete.setPreferredSize(deleteSize);
+            delete.setMinimumSize(deleteSize);
+            delete.setMaximumSize(deleteSize);
+            actionRow.add(Box.createHorizontalStrut(8));
+            actionRow.add(delete);
+        }
+        JPanel eastSlot = panel(new GridBagLayout());
+        eastSlot.add(actionRow);
+        row.add(eastSlot, BorderLayout.EAST);
         int rowHeight = Math.max(MIN_ROW_HEIGHT, row.getPreferredSize().height + ROW_EXTRA_HEIGHT);
         row.setPreferredSize(new Dimension(0, rowHeight));
         row.setMaximumSize(new Dimension(Integer.MAX_VALUE, rowHeight));
@@ -179,20 +204,7 @@ public final class ConversationListScreen extends JPanel {
     }
 
     private static JLabel ownerBadge() {
-        JLabel badge = new JLabel("내 비눗방울", SwingConstants.CENTER) {
-            @Override
-            protected void paintComponent(Graphics source) {
-                Graphics2D g = graphics(source);
-                g.setColor(PURPLE);
-                g.fillRoundRect(0, 0, getWidth(), getHeight(), 12, 12);
-                g.dispose();
-                super.paintComponent(source);
-            }
-        };
-        badge.setFont(font(9, true));
-        badge.setForeground(Color.WHITE);
-        badge.setBorder(BorderFactory.createEmptyBorder(2, 7, 2, 7));
-        return badge;
+        return pillBadge("내 비눗방울", PURPLE, Color.WHITE, 9, true, 12, new Insets(2, 7, 2, 7));
     }
 
     @Override

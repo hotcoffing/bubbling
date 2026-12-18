@@ -2,7 +2,7 @@ package bubbling.client.ui.model;
 
 import java.util.Set;
 
-/** Stable identifiers for the application screens. */
+// CardLayout 화면 전환용 페이지 식별자 및 공통 셸 사용 여부 정의
 public final class UiPages {
     public static final String HOME = "home";
     public static final String PROFILE = "mypage";

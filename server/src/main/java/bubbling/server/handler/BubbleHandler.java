@@ -15,6 +15,9 @@ import bubbling.server.service.bubble.BubbleService;
 import bubbling.server.service.chat.ChatMemberService;
 import bubbling.server.service.chat.ChatRoomService;
 
+import java.util.Comparator;
+import java.util.List;
+
 public class BubbleHandler {
 
     private final BubbleService bubbleService;
@@ -176,6 +179,28 @@ public class BubbleHandler {
         BubbleDto payload = BubbleMapper.toDto(bubble, count);
         MessageEnvelope response = new MessageEnvelope(
                 MessageType.BUBBLE_DETAIL,
+                message.requestId(),
+                jsonCodec.toPayload(payload)
+        );
+        messageSender.send(connection, response);
+    }
+
+    public void myHistory(ClientConnection connection, MessageEnvelope message) {
+        User user = connection.requireAuthenticatedUser();
+
+        List<BubbleDto> payload = bubbleService.findAllByUser(user)
+                .stream()
+                .map(b -> {
+                    ChatRoom room = chatRoomService.findByBubble(b);
+
+                    int memberCount = room == null ? 0 : chatMemberService.findAllActiveJoinMemberByChatRoom(room).size();
+
+                    return BubbleMapper.toDto(b, memberCount);
+                })
+                .sorted(Comparator.comparing(BubbleDto::createdAt).reversed())
+                .toList();
+        MessageEnvelope response = new MessageEnvelope(
+                MessageType.MY_BUBBLE_LIST,
                 message.requestId(),
                 jsonCodec.toPayload(payload)
         );

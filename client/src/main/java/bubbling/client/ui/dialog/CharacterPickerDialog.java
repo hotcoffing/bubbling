@@ -8,6 +8,7 @@ import java.awt.*;
 import java.util.function.IntConsumer;
 import static bubbling.client.ui.style.Styles.*;
 
+// 마이페이지에서 6종 프로필 캐릭터를 미리 보고 변경 저장하는 모달
 public final class CharacterPickerDialog extends JDialog {
     private static final Color PREVIEW_TOP = color("faf7ff"), PREVIEW_BOTTOM = color("e8e0f8"),
             CARD_HOVER = color("f7f2ff"), CARD_BORDER_ACTIVE = color("9779e7");
@@ -15,10 +16,6 @@ public final class CharacterPickerDialog extends JDialog {
     public CharacterPickerDialog(Window owner, int initial, boolean editable, IntConsumer save) {
         super(owner, "프로필 캐릭터 선택", ModalityType.APPLICATION_MODAL);
         selected = initial;
-        ModalStyle.prepare(this);
-        JPanel body = ModalStyle.surface(16);
-        body.add(ModalStyle.header(getTitle(), editable ? "채팅에서 사용할 캐릭터를 골라주세요."
-                : "캐릭터를 미리 볼 수 있어요. 현재 연결에서는 저장할 수 없어요.", this::dispose), BorderLayout.NORTH);
         JPanel choices = panel(new BorderLayout(20, 0));
         JComponent characterDisplay = new JComponent() {
             @Override
@@ -50,19 +47,15 @@ public final class CharacterPickerDialog extends JDialog {
             grid.add(choice);
         }
         choices.add(grid);
-        body.add(choices, BorderLayout.CENTER);
-        JPanel actions = panel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-        actions.add(ModalStyle.action("취소", false, this::dispose));
         JButton commit = ModalStyle.action("변경 저장", true, () -> {
             save.accept(selected);
             dispose();
         });
         commit.setEnabled(editable);
-        actions.add(commit);
-        body.add(actions, BorderLayout.SOUTH);
-        setContentPane(body);
-        setSize(640, 430);
-        ModalStyle.install(this);
+        JPanel actions = ModalStyle.footerActions(8, ModalStyle.action("취소", false, this::dispose), commit);
+        ModalStyle.mount(this, getTitle(), editable ? "채팅에서 사용할 캐릭터를 골라주세요."
+                : "캐릭터를 미리 볼 수 있어요. 현재 연결에서는 저장할 수 없어요.",
+                16, choices, actions, 640, 430, false);
     }
 
     private static final class ChoiceCard extends JToggleButton {
@@ -78,13 +71,7 @@ public final class CharacterPickerDialog extends JDialog {
             setHorizontalTextPosition(SwingConstants.CENTER);
             setFont(font(11, true));
             setIconTextGap(6);
-            setIcon(new Icon() {
-                public int getIconWidth() { return 52; }
-                public int getIconHeight() { return 69; }
-                public void paintIcon(Component c, Graphics g, int x, int y) {
-                    CharacterArt.paint((Graphics2D) g, x, y, .72, index);
-                }
-            });
+            setIcon(CharacterArt.avatarIcon(52, 69, .72, index));
             setForeground(COPY);
             addItemListener(event -> setForeground(isSelected() ? PURPLE : COPY));
         }
